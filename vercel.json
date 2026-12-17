@@ -20,7 +20,7 @@
       "destination": "/api/index.js"
     },
     {
-      "source": "/((?!api|downloads).*)",
+      "source": "/((?!api|downloads|blog).*)",
       "destination": "/index.html"
     }
   ],
