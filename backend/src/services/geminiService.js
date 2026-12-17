@@ -1,7 +1,8 @@
 const axios = require('axios');
 
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
-const MODEL_ID = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const MODEL_ID = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const MAX_RETRIES = 3;
 const TIMEOUT_MS = 30000;
 
 function isAvailable() {
@@ -17,7 +18,9 @@ async function callGemini(prompt, systemInstruction = null) {
     ? `${systemInstruction}\n\nUser request: ${prompt}`
     : prompt;
 
-  try {
+  let lastError;
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+   try {
     const response = await axios.post(
       `${GEMINI_API_URL}/${MODEL_ID}:generateContent`,
       {
@@ -49,11 +52,9 @@ async function callGemini(prompt, systemInstruction = null) {
         ],
       },
       {
-        params: {
-          key: process.env.GOOGLE_GEMINI_API_KEY,
-        },
         headers: {
           'Content-Type': 'application/json',
+          'x-goog-api-key': process.env.GOOGLE_GEMINI_API_KEY,
         },
         timeout: TIMEOUT_MS,
       }
@@ -64,8 +65,15 @@ async function callGemini(prompt, systemInstruction = null) {
     }
 
     return response.data.candidates[0].content.parts[0].text.trim();
-  } catch (error) {
-    if (error.response?.status === 429) {
+   } catch (error) {
+    lastError = error;
+    const status = error.response?.status;
+    const retryable = status === 429 || (status >= 500 && status < 600) || error.code === 'ECONNABORTED';
+    if (retryable && attempt < MAX_RETRIES) {
+      await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
+      continue;
+    }
+    if (status === 429) {
       throw new Error('GEMINI_RATE_LIMIT');
     }
     if (error.response?.status === 403) {
@@ -76,7 +84,9 @@ async function callGemini(prompt, systemInstruction = null) {
     }
     console.error('Gemini API Error:', error.message);
     throw error;
+   }
   }
+  throw lastError;
 }
 
 async function generateFlashcardsWithAI({ theme, subject, quantity, sourceText }) {
