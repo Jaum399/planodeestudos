@@ -84,7 +84,7 @@ export default function Upgrade() {
   const { user, updateUser } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [selectedPlan] = useState<PlanType>('premium');
+  const [selectedPlan, setSelectedPlan] = useState<PlanType>('premium');
   const [error, setError] = useState('');
   const [billingDocument, setBillingDocument] = useState(() => {
     const fromUser = user?.billingDocument || '';

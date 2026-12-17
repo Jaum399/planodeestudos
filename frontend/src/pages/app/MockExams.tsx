@@ -20,6 +20,7 @@ interface ExamResult {
   accuracy_percentage: number;
   score_percentage: number;
   percentile_rank: number;
+  peers_average?: number;
   correct_count: number;
   answered_count: number;
   total_questions: number;
@@ -451,7 +452,7 @@ export default function MockExams() {
             <div className="card-glass rounded-lg p-6 border border-purple-500/30 bg-gradient-to-br from-purple-500/10 to-transparent">
               <p className="text-gray-400 text-sm mb-2">Percentil</p>
               <p className="text-5xl font-bold text-purple-400">{examResult.percentile_rank}%</p>
-              <p className="text-sm text-gray-400 mt-2">vs {Math.round(examResult.peers_average)}% média</p>
+              <p className="text-sm text-gray-400 mt-2">vs {Math.round(examResult.peers_average ?? 0)}% média</p>
             </div>
           </div>
 

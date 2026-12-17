@@ -23,7 +23,7 @@ export default function AdminPricing() {
   // Verificar se é admin
   useEffect(() => {
     const ADMIN_USERS = (process.env.REACT_APP_ADMIN_USERS || '').split(',');
-    if (!user || !ADMIN_USERS.includes(user._id)) {
+    if (!user || !ADMIN_USERS.includes(user.id)) {
       navigate('/app/dashboard');
     }
   }, [user, navigate]);

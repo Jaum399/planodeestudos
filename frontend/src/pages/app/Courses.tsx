@@ -12,6 +12,7 @@ interface Course {
   total_hours: number;
   progress?: number;
   category: string;
+  specialization?: string;
 }
 
 const CATEGORIES = ['todas', 'medicina', 'direito', 'farmácia', 'odontologia', 'enem'];
