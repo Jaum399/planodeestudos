@@ -269,4 +269,19 @@ export const pdfApi = {
   getDocumentBlob: (id: string) => api.get(`/pdf-library/documents/${id}/file`, { responseType: 'blob' }),
 };
 
+export interface SupportMessageInput {
+  type: 'sugestao' | 'problema' | 'duvida' | 'elogio';
+  title: string;
+  description: string;
+  course_area?: string;
+  email?: string;
+  name?: string;
+  website?: string;
+}
+
+export const supportApi = {
+  create: (data: SupportMessageInput) => api.post('/support', data),
+  mine: () => api.get('/support/mine'),
+};
+
 export default api;

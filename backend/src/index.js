@@ -38,6 +38,7 @@ const recommendationsRoutes = require('./routes/recommendations');
 const coursesRoutes = require('./routes/courses');
 const certificatesRoutes = require('./routes/certificates');
 const adminRoutes = require('./routes/admin');
+const supportRoutes = require('./routes/support');
 
 const { initializeDatabase } = require('./database');
 
@@ -101,6 +102,9 @@ app.use('/api/certificates', certificatesRoutes);
 
 // Rotas de admin (gerenciar planos e configurações)
 app.use('/api/admin', adminRoutes);
+
+// Suporte e sugestões dos usuários
+app.use('/api/support', supportRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
