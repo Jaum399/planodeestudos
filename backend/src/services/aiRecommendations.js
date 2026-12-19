@@ -1,5 +1,6 @@
 const { callGemini, QualityMetrics, TIMEOUTS, parseJsonResponse } = require('./geminiService');
 const { RECOMMENDATION_PROMPTS } = require('../config/aiPrompts');
+const { resolveCourse, topicsForSubject, priorityTopics, subjectNames } = require('../config/courseCatalog');
 
 class AIRecommendationService {
   async analyzeUserLearningPattern(userStats) {
@@ -15,7 +16,8 @@ class AIRecommendationService {
       const learningPace = this.detectLearningPace(userStats);
       const nextDifficulty = this.suggestDifficulty(userStats);
 
-      const recommendedTopics = this.extractTopicsFromWeakAreas(weakAreas);
+      const course = resolveCourse(userStats.area, userStats.goal);
+      const recommendedTopics = this.extractTopicsFromWeakAreas(weakAreas, course);
 
       metrics.parseSuccess = true;
       metrics.record({ retryCount: 0 });
@@ -25,6 +27,7 @@ class AIRecommendationService {
         learning_pace: learningPace,
         next_difficulty: nextDifficulty,
         recommended_topics: recommendedTopics,
+        course: { area: course.area, recognized: course.recognized, subjects: subjectNames(course) },
       };
     } catch (error) {
       metrics.record({ parseSuccess: false, error: error.message });
@@ -49,17 +52,19 @@ class AIRecommendationService {
     return 'avançado';
   }
 
-  extractTopicsFromWeakAreas(weakAreas) {
-    return weakAreas.map(([subject]) => {
-      const commonTopicsMap = {
-        'Anatomia': ['Sistema nervoso', 'Sistema cardiovascular', 'Órgãos internos'],
-        'Fisiologia': ['Respiração', 'Circulação', 'Metabolismo'],
-        'Farmacologia': ['Mecanismos de ação', 'Efeitos colaterais', 'Interações'],
-        'Direito': ['Constituição', 'Processo civil', 'Direito penal'],
-        'Português': ['Interpretação', 'Gramática', 'Redação'],
-      };
-      return commonTopicsMap[subject] || [`Fundamentos de ${subject}`, `Prática em ${subject}`];
-    }).flat();
+  extractTopicsFromWeakAreas(weakAreas, course) {
+    const topics = weakAreas.flatMap(([subject]) => {
+      const fromCatalog = topicsForSubject(course, subject);
+      return fromCatalog.length
+        ? fromCatalog.slice(0, 3).map((topic) => `${subject}: ${topic}`)
+        : [`Fundamentos de ${subject}`, `Prática em ${subject}`];
+    });
+    // Sem áreas fracas (aluno novo), recomenda os tópicos prioritários
+    // do curso escolhido em vez de uma lista genérica.
+    if (!topics.length && course) {
+      return priorityTopics(course, 6).map((t) => `${t.subject}: ${t.topic}`);
+    }
+    return topics;
   }
 
   async suggestDecksWithAI(userAnalysis, availableDecks, userProfile) {
@@ -144,11 +149,14 @@ class AIRecommendationService {
     const metrics = new QualityMetrics('study_strategy');
 
     try {
+      const course = resolveCourse(userProfile?.area, userProfile?.goal);
       const prompt = `Baseado na análise do aluno:
-- Áreas fracas: ${userAnalysis.weak_areas.map(w => `${w.subject} (${w.accuracy}%)`).join(', ')}
+- Curso/trilha: ${course.area} (disciplinas: ${subjectNames(course).join(', ')})
+- Áreas fracas: ${userAnalysis.weak_areas.map(w => `${w.subject} (${w.accuracy}%)`).join(', ') || 'nenhuma registrada ainda'}
 - Ritmo de aprendizado: ${userAnalysis.learning_pace}
 - Próxima dificuldade: ${userAnalysis.next_difficulty}
 - Objetivo: ${userProfile.goal}
+Use somente disciplinas e tópicos do curso acima; não sugira conteúdo de outras áreas.
 
 Sugira uma estratégia de estudo personalizada com 3-4 passos concretos e prazos. Retorne SOMENTE JSON:
 {
@@ -173,19 +181,33 @@ Sugira uma estratégia de estudo personalizada com 3-4 passos concretos e prazos
       return parsed;
     } catch (error) {
       metrics.record({ parseSuccess: false, error: error.message });
-      return this.fallbackStrategy(userAnalysis);
+      return this.fallbackStrategy(userAnalysis, userProfile);
     }
   }
 
-  fallbackStrategy(userAnalysis) {
-    return {
-      strategy: 'Reforço de áreas fracas',
-      steps: userAnalysis.weak_areas.slice(0, 3).map((area, i) => ({
+  fallbackStrategy(userAnalysis, userProfile) {
+    const course = resolveCourse(userProfile?.area, userProfile?.goal);
+    const weakSteps = userAnalysis.weak_areas.slice(0, 3).map((area, i) => {
+      const topics = topicsForSubject(course, area.subject).slice(0, 2);
+      return {
         step: i + 1,
-        action: `Revisar e reforçar ${area.subject}`,
-        estimated_hours: 3 + (i * 2),
-      })),
-      rationale: 'Foco em consolidar as matérias mais frágeis para melhorar desempenho geral',
+        action: topics.length
+          ? `Revisar ${area.subject} (${topics.join(' e ')}) com questões comentadas`
+          : `Revisar e reforçar ${area.subject}`,
+        estimated_hours: 3 + i * 2,
+      };
+    });
+    const steps = weakSteps.length
+      ? weakSteps
+      : priorityTopics(course, 3).map((t, i) => ({
+          step: i + 1,
+          action: `Estudar ${t.subject}: ${t.topic} com teoria curta e questões`,
+          estimated_hours: 3 + i * 2,
+        }));
+    return {
+      strategy: course.recognized ? `Trilha de ${course.area}: reforço orientado` : 'Reforço de áreas fracas',
+      steps,
+      rationale: 'Foco nas disciplinas e tópicos que o curso do aluno realmente cobra, começando pelas mais frágeis.',
     };
   }
 }

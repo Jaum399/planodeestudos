@@ -5,6 +5,7 @@ const { authenticate, requireAccess } = require('../middleware/auth');
 const { createFlashcardsForTheme } = require('../services/flashcardGeneration');
 const aiProvider = require('../services/aiProvider');
 const geminiService = require('../services/geminiService');
+const { resolveCourse, subjectFilterRegex, priorityTopics, topicsForSubject } = require('../config/courseCatalog');
 
 const router = express.Router();
 router.use(authenticate, requireAccess);
@@ -278,19 +279,22 @@ router.get('/daily-plan', async (req, res) => {
   try {
     const { questionAttempts, flashcards, deadlineReminders, schedule, users } = getDatabase();
 
-    // Get user's area for filtering
+    // Curso escolhido pelo aluno: disciplinas/tópicos do catálogo.
+    // Filtramos pelas disciplinas do curso (não pelo nome da área, que
+    // quase nunca é o `subject` gravado) e só quando o curso é
+    // reconhecido; sem curso definido, nenhum filtro é aplicado.
     const user = await users.findOne({ _id: req.user.id });
-    const userArea = user?.area || null;
+    const course = resolveCourse(user?.area, user?.goal);
+    const subjectRegex = subjectFilterRegex(course);
 
     let attemptsQuery = { user_id: req.user.id };
     let flashcardsQuery = { user_id: req.user.id };
     let scheduleQuery = { user_id: req.user.id };
 
-    // Filter by user's area if they have one
-    if (userArea) {
-      attemptsQuery.subject = new RegExp(userArea, 'i');
-      flashcardsQuery.subject = new RegExp(userArea, 'i');
-      scheduleQuery.subject = new RegExp(userArea, 'i');
+    if (subjectRegex) {
+      attemptsQuery.subject = subjectRegex;
+      flashcardsQuery.subject = subjectRegex;
+      scheduleQuery.subject = subjectRegex;
     }
 
     const attempts = await questionAttempts.find(attemptsQuery).sort({ created_at: -1 }).limit(120);
@@ -314,12 +318,32 @@ router.get('/daily-plan', async (req, res) => {
     }
 
     for (const weak of weakSubjects) {
+      const topics = topicsForSubject(course, weak.subject).slice(0, 3);
       blocks.push({
         type: 'questions',
         title: `Reforço em ${weak.subject}`,
-        detail: `Acurácia recente ${weak.accuracy}% em ${weak.total} tentativas`,
+        detail: topics.length
+          ? `Acurácia recente ${weak.accuracy}% em ${weak.total} tentativas. Foque em: ${topics.join(', ')}`
+          : `Acurácia recente ${weak.accuracy}% em ${weak.total} tentativas`,
         minutes: 45,
         priority: weak.accuracy < 60 ? 'alta' : 'media',
+      });
+    }
+
+    // Bloco do curso: próximo tópico prioritário que o aluno ainda não
+    // atacou nas disciplinas fracas, para o plano sempre avançar no
+    // conteúdo que o curso exige (mesmo sem histórico de questões).
+    const weakNames = new Set(weakSubjects.map((w) => w.subject.toLowerCase()));
+    const nextTopic = priorityTopics(course, 12).find(
+      (t) => !weakNames.has(t.subject.toLowerCase()),
+    );
+    if (nextTopic) {
+      blocks.push({
+        type: 'course',
+        title: `${course.area}: ${nextTopic.subject}`,
+        detail: `Tópico prioritário do seu curso: ${nextTopic.topic}. Teoria curta + questões comentadas.`,
+        minutes: 50,
+        priority: course.recognized ? 'alta' : 'media',
       });
     }
 
@@ -348,7 +372,9 @@ router.get('/daily-plan', async (req, res) => {
       blocks.push({
         type: 'maintenance',
         title: 'Manutenção de performance',
-        detail: 'Faça 20 questões mistas e 15 flashcards para manter consistência',
+        detail: course.recognized
+          ? `Faça 20 questões de ${course.area} e 15 flashcards para manter consistência`
+          : 'Faça 20 questões mistas e 15 flashcards para manter consistência. Defina seu curso no perfil para personalizar o plano.',
         minutes: 45,
         priority: 'media',
       });
@@ -356,6 +382,11 @@ router.get('/daily-plan', async (req, res) => {
 
     return res.json({
       generated_at: new Date().toISOString(),
+      course: {
+        area: course.area,
+        recognized: course.recognized,
+        subjects: course.subjects.map((subject) => subject.name),
+      },
       metrics: {
         due_flashcards: dueFlashcards,
         weak_subjects: weakSubjects,
