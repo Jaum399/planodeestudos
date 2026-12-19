@@ -5,11 +5,13 @@ import { flashcardDecksApi, flashcardsApi, goalsApi, pdfApi, studyToolsApi } fro
 import GoalTracker from '../../components/GoalTracker';
 import BatchFlashcardModal from '../../components/BatchFlashcardModal';
 import MaterialFlashcardModal, { MaterialGenerationData } from '../../components/MaterialFlashcardModal';
+import AiSources from '../../components/AiSources';
 import type {
   Flashcard,
   FlashcardDeck,
   FlashcardDeckProgress,
   FlashcardsProgressSummary,
+  AiSource,
 } from '../../types';
 
 type DeckTile = {
@@ -107,6 +109,8 @@ export default function Flashcards() {
   });
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResult, setAiResult] = useState('');
+  const [aiSources, setAiSources] = useState<AiSource[]>([]);
+  const [aiGrounded, setAiGrounded] = useState<boolean | undefined>(undefined);
 
   const [dailyGoal, setDailyGoal] = useState<any>(null);
   const [todayProgress, setTodayProgress] = useState(0);
@@ -283,6 +287,8 @@ export default function Flashcards() {
     if (!aiForm.theme.trim() && aiForm.source_text.trim().length < 40) return;
     setAiLoading(true);
     setAiResult('');
+    setAiSources([]);
+    setAiGrounded(undefined);
     try {
       const { data } = await studyToolsApi.generateFlashcardsByTheme({
         theme: aiForm.theme.trim() || undefined,
@@ -293,12 +299,18 @@ export default function Flashcards() {
       });
 
       const created = Number(data?.created || 0);
+      const sources: AiSource[] = Array.isArray(data?.sources) ? data.sources : [];
       setAiResult(`✨ IA criou ${created} flashcards para você!`);
+      setAiSources(sources);
+      setAiGrounded(Boolean(data?.grounded));
       setAiForm({ theme: '', source_text: '', subject: '', quantity: 8, target_deck_id: '' });
-      setTimeout(() => {
-        setShowAIGeneration(false);
-        loadDecksAndProgress();
-      }, 1500);
+      loadDecksAndProgress();
+      // Com fontes para consultar, o modal fica aberto até o aluno fechar.
+      if (sources.length === 0) {
+        setTimeout(() => {
+          setShowAIGeneration(false);
+        }, 1500);
+      }
     } catch (error) {
       setAiResult('❌ Não foi possível gerar flashcards. Tente novamente.');
     } finally {
@@ -661,12 +673,14 @@ export default function Flashcards() {
 
         {showAIGeneration && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-fade-in p-4">
-            <div className="bg-app-surface rounded-2xl shadow-2xl p-6 w-full max-w-md relative border border-primary-700/30">
+            <div className="bg-app-surface rounded-2xl shadow-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto relative border border-primary-700/30">
               <button
                 className="absolute top-3 right-3 text-gray-400 hover:text-white"
                 onClick={() => {
                   setShowAIGeneration(false);
                   setAiResult('');
+                  setAiSources([]);
+                  setAiGrounded(undefined);
                 }}
                 aria-label="Fechar"
               >
@@ -678,8 +692,20 @@ export default function Flashcards() {
               </h3>
 
               {aiResult ? (
-                <div className="text-center py-8">
-                  <p className="text-white text-lg mb-4">{aiResult}</p>
+                <div className="py-4">
+                  <p className="text-white text-lg mb-2 text-center">{aiResult}</p>
+                  <AiSources sources={aiSources} grounded={aiGrounded} showUngroundedNote />
+                  <button
+                    className="btn-primary py-2.5 mt-4 w-full"
+                    onClick={() => {
+                      setShowAIGeneration(false);
+                      setAiResult('');
+                      setAiSources([]);
+                      setAiGrounded(undefined);
+                    }}
+                  >
+                    Fechar
+                  </button>
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">
