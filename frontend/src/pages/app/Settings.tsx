@@ -70,6 +70,8 @@ export default function Settings() {
     weekly_goal_hours: user?.weekly_goal_hours || 20,
     whatsapp: user?.whatsapp || '',
     whatsapp_reminders_opt_in: user?.whatsapp_reminders_opt_in === true,
+    sms_reminders_opt_in: user?.sms_reminders_opt_in === true,
+    email_reminders_opt_in: user?.email_reminders_opt_in !== false,
   });
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileSuccess, setProfileSuccess] = useState(false);
@@ -223,6 +225,8 @@ export default function Settings() {
         weekly_goal_hours: profileForm.weekly_goal_hours,
         whatsapp: profileForm.whatsapp,
         whatsapp_reminders_opt_in: profileForm.whatsapp_reminders_opt_in,
+        sms_reminders_opt_in: profileForm.sms_reminders_opt_in,
+        email_reminders_opt_in: profileForm.email_reminders_opt_in,
       });
       updateUser(data.user);
       setProfileSuccess(true);
@@ -355,6 +359,30 @@ export default function Settings() {
               />
               <span className="text-xs text-gray-300">
                 Quero receber lembretes de estudo no WhatsApp (plano do dia e prazos).
+                <span className="block text-[11px] text-gray-600">Máximo de 2 por dia, nunca entre 22h e 7h. Desmarque para parar.</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2 mt-3 cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-0.5 accent-primary-500"
+                checked={profileForm.sms_reminders_opt_in}
+                onChange={e => setProfileForm(p => ({ ...p, sms_reminders_opt_in: e.target.checked }))}
+              />
+              <span className="text-xs text-gray-300">
+                Quero receber lembretes de estudo por SMS neste celular.
+                <span className="block text-[11px] text-gray-600">Máximo de 2 por dia, nunca entre 22h e 7h. Desmarque para parar.</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2 mt-3 cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-0.5 accent-primary-500"
+                checked={profileForm.email_reminders_opt_in}
+                onChange={e => setProfileForm(p => ({ ...p, email_reminders_opt_in: e.target.checked }))}
+              />
+              <span className="text-xs text-gray-300">
+                Quero receber lembretes de estudo por e-mail.
                 <span className="block text-[11px] text-gray-600">Máximo de 2 por dia, nunca entre 22h e 7h. Desmarque para parar.</span>
               </span>
             </label>

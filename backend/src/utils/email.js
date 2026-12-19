@@ -284,8 +284,22 @@ async function sendPasswordResetEmail(user, token, options = {}) {
   return sendEmail(user.email, '🔒 Redefinição de senha — AppMentoria', baseTemplate('Redefinição de senha', body));
 }
 
+function isEmailDryRun() {
+  return String(process.env.EMAIL_DRY_RUN || '').trim() === 'true';
+}
+
+function getEmailConfigStatus() {
+  return {
+    dryRun: isEmailDryRun(),
+    resendConfigured: Boolean(getResendApiKey()),
+    smtpConfigured: Boolean(getSmtpPass()),
+    fromConfigured: Boolean(getResendFrom()),
+  };
+}
+
 async function sendReminderEmail(user, reminder) {
-  if (!user?.email) return { skipped: true, reason: 'no_email' };
+  if (!user?.email) return { sent: false, skipped: true, reason: 'no_email' };
+  if (isEmailDryRun()) return { sent: false, reason: 'dry_run', provider: 'dry_run' };
 
   const appUrl = getFrontendUrl();
   const firstName = (user.name || 'Estudante').split(' ')[0];
@@ -294,9 +308,9 @@ async function sendReminderEmail(user, reminder) {
     : 'Sem horario definido';
 
   const body = `
-    <h2 style="margin:0 0 8px;font-size:22px;color:#fff;">Lembrete importante de estudo 📌</h2>
+    <h2 style="margin:0 0 8px;font-size:22px;color:#fff;">Seu lembrete de estudo 📚</h2>
     <p style="margin:0 0 16px;font-size:15px;color:#a1a1aa;line-height:1.6;">
-      Olá, ${firstName}! Este é um lembrete automático para você não perder prazo.
+      Olá, ${firstName}! Seu plano de estudos no Ordex Estudos está esperando por você. Veja o lembrete de hoje:
     </p>
     <table width="100%" cellpadding="0" cellspacing="0" style="background:#0d0d0f;border:1px solid #27272a;border-radius:12px;padding:20px;margin:20px 0;">
       <tr>
@@ -307,10 +321,15 @@ async function sendReminderEmail(user, reminder) {
         </td>
       </tr>
     </table>
-    ${btn('Abrir plataforma', appUrl + '/app/dashboard')}
+    ${btn('Abrir meu plano de estudos', appUrl + '/app/dashboard')}
+    <p style="margin:16px 0 0;font-size:12px;color:#71717a;line-height:1.6;">
+      Você recebe este e-mail porque os lembretes por e-mail estão ativados na sua conta.
+      Para desativar, abra Configurações no Ordex Estudos (ordexestudos.com) e desmarque
+      "Quero receber lembretes de estudo por e-mail".
+    </p>
   `;
 
-  const result = await sendEmail(user.email, '📌 Lembrete importante — AppMentoria', baseTemplate('Lembrete importante', body));
+  const result = await sendEmail(user.email, '📚 Seu lembrete de estudo — Ordex Estudos', baseTemplate('Lembrete de estudo', body));
   return result?.skipped
     ? { sent: false, skipped: true, reason: 'not_configured' }
     : { sent: true, provider: result?.provider || 'unknown' };
@@ -322,4 +341,6 @@ module.exports = {
   sendPaymentConfirmationEmail,
   sendPasswordResetEmail,
   sendReminderEmail,
+  isEmailDryRun,
+  getEmailConfigStatus,
 };
