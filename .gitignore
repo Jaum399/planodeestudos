@@ -9,6 +9,10 @@ frontend/build/
 
 # Environment variables (NEVER commit secrets)
 .env
+.env.*
+!.env.example
+!**/.env.example
+!**/*.env.example
 backend/.env
 frontend/.env
 *.env.local
@@ -45,4 +49,3 @@ globals.d.ts
 package-lock.json
 
 .vercel
-.env*
