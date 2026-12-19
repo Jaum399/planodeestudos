@@ -5,7 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { usePreferences } from '../../contexts/PreferencesContext';
 import { analyticsApi, flashcardsApi } from '../../services/api';
 import type { AnalyticsData, FlashcardDeckProgress, FlashcardsProgressSummary } from '../../types';
-import { getCourseProfile } from '../../utils/courseProfiles';
+import { getCourseProfile, buildWeeklyPlanSuggestions, hasRecognizedCourse } from '../../utils/courseProfiles';
 
 const EMPTY_FLASHCARDS_SUMMARY: FlashcardsProgressSummary = {
   tracked_decks: 0,
@@ -152,6 +152,8 @@ export default function Dashboard() {
   const weeklyProgress = Math.min(100, Math.round((weeklyHours / weeklyGoal) * 100));
   const isPremium = user && user.plan !== 'free';
   const courseProfile = getCourseProfile(user?.area, user?.goal);
+  const courseRecognized = hasRecognizedCourse(user?.area, user?.goal);
+  const weeklyPlan = buildWeeklyPlanSuggestions(user?.area, user?.goal, weeklyGoal);
 
   const getGreeting = () => {
     const h = new Date().getHours();
@@ -190,8 +192,16 @@ export default function Dashboard() {
           <h2 className="text-white text-xl md:text-2xl font-bold">Seu painel já está ajustado para {courseProfile.title.toLowerCase()}</h2>
           <p className="text-gray-400 text-sm mt-2 max-w-2xl">{courseProfile.subtitle}</p>
           <p className="text-gray-500 text-xs mt-3">{courseProfile.dashboardFocus}</p>
-          <div className="flex flex-wrap gap-2 mt-4">
-            {courseProfile.subjects.slice(0, 4).map((subject) => (
+          <p className="text-gray-400 text-xs mt-2">
+            <span className="text-gray-300 font-medium">O que sua avaliação cobra:</span> {courseProfile.examFocus}
+          </p>
+          {!courseRecognized && (
+            <p className="text-amber-300/90 text-xs mt-2">
+              Você ainda não definiu seu curso. <Link to="/app/settings" className="underline underline-offset-2 hover:text-amber-200">Escolha sua área nas configurações</Link> para o plano, as questões e a IA se adaptarem ao que você precisa aprender.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2 mt-4" aria-label={`Disciplinas de ${courseProfile.title}`}>
+            {courseProfile.subjects.map((subject) => (
               <span key={subject} className="px-3 py-1 rounded-full text-xs border border-white/10 bg-white/5 text-gray-200">
                 {subject}
               </span>
@@ -219,6 +229,24 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
+          <p className="text-gray-400 text-xs uppercase tracking-wider mt-5 mb-2">Ciclo de estudo do seu curso</p>
+          <ol className="flex flex-wrap items-center gap-1.5 text-xs text-gray-300" aria-label="Ciclo de estudo recomendado">
+            {courseProfile.studyCycle.map((step, index) => (
+              <li key={step} className="flex items-center gap-1.5">
+                <span className="px-2.5 py-1 rounded-full bg-primary-600/15 border border-primary-500/25">{index + 1}. {step}</span>
+                {index < courseProfile.studyCycle.length - 1 && <span aria-hidden="true" className="text-gray-600">→</span>}
+              </li>
+            ))}
+          </ol>
+          <p className="text-gray-400 text-xs uppercase tracking-wider mt-5 mb-2">Semana sugerida ({weeklyGoal}h)</p>
+          <ul className="space-y-1.5 text-sm">
+            {weeklyPlan.map((item) => (
+              <li key={item.day} className="flex items-baseline justify-between gap-3 rounded-xl bg-white/5 px-3 py-2">
+                <span className="text-gray-300"><span className="text-white font-medium">{item.day}</span> · {item.subject} <span className="text-gray-500">({item.focus})</span></span>
+                <span className="text-gray-400 text-xs whitespace-nowrap">{item.minutes} min</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
