@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, BookOpen, Layers, Calendar, BarChart2,
   Settings, LogOut, Menu, BrainCircuit, Zap, Crown, Map, Bot, Sun, Moon, Languages, Bell, Clock, X, Volume2, VolumeX, GraduationCap,
-  Lightbulb, ScrollText, PlayCircle, Sparkles, StickyNote, Users, FileText, Search
+  Lightbulb, ScrollText, PlayCircle, Sparkles, StickyNote, Users, FileText, Search, LifeBuoy
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePreferences } from '../contexts/PreferencesContext';
@@ -66,6 +66,7 @@ const navItems = [
   { path: '/app/reminders', labelKey: 'nav_reminders', icon: Bell },
   { path: '/app/pomodoro', labelKey: 'nav_pomodoro', icon: Clock },
   { path: '/app/mindmap', labelKey: 'nav_mindmap', icon: Map, premium: true },
+  { path: '/app/support', labelKey: 'nav_support', icon: LifeBuoy },
   { path: '/app/settings', labelKey: 'nav_settings', icon: Settings },
 ];
 

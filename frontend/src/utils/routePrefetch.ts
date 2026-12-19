@@ -32,6 +32,7 @@ const routeImporters = {
   mockExams: () => import('../pages/app/MockExams'),
   leaderboards: () => import('../pages/app/Leaderboards'),
   achievements: () => import('../pages/app/Achievements'),
+  support: () => import('../pages/app/Support'),
 };
 
 const routePrefetchMap: Record<string, () => Promise<unknown>> = {
@@ -46,6 +47,8 @@ const routePrefetchMap: Record<string, () => Promise<unknown>> = {
   '/app/schedule': routeImporters.schedule,
   '/app/analytics': routeImporters.analytics,
   '/app/settings': routeImporters.settings,
+  '/app/support': routeImporters.support,
+  '/suporte': routeImporters.support,
   '/app/upgrade': routeImporters.upgrade,
   '/app/payment-success': routeImporters.paymentSuccess,
   '/app/jarvis': routeImporters.jarvis,

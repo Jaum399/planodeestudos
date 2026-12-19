@@ -1050,6 +1050,7 @@ export default function Landing() {
                   <li><a href="#" className="hover:text-gray-300 transition-colors">Termos de Uso</a></li>
                   <li><a href="#" className="hover:text-gray-300 transition-colors">Política de Privacidade</a></li>
                   <li><a href="mailto:contato@ordex.app" className="hover:text-gray-300 transition-colors">Contato</a></li>
+                  <li><button onClick={() => navigate('/suporte')} className="hover:text-gray-300 transition-colors">Suporte e sugestões</button></li>
                 </ul>
               </div>
             </div>

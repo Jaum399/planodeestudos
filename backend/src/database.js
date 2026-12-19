@@ -640,6 +640,28 @@ certificateSchema.index({ user_id: 1, created_at: -1 });
 certificateSchema.index({ course_id: 1 });
 certificateSchema.index({ certificate_number: 1 });
 
+// ── Support / Sugestões dos usuários ─────────────────────────────────────────
+
+const supportTicketSchema = new mongoose.Schema({
+  _id: { type: String, required: true },
+  type: { type: String, enum: ['sugestao', 'problema', 'duvida', 'elogio'], required: true },
+  title: { type: String, required: true, maxlength: 120 },
+  description: { type: String, required: true, maxlength: 4000 },
+  course_area: { type: String, default: '', maxlength: 80 },
+  status: { type: String, enum: ['novo', 'em_analise', 'planejado', 'concluido', 'recusado'], default: 'novo' },
+  user_id: { type: String, default: null },
+  user_name: { type: String, default: '', maxlength: 80 },
+  user_email: { type: String, default: '', maxlength: 254 },
+  source: { type: String, default: 'web' },
+  user_agent: { type: String, default: '', maxlength: 200 },
+  admin_note: { type: String, default: '', maxlength: 1000 },
+  created_at: { type: String, required: true },
+  updated_at: { type: String, required: true },
+}, { _id: false });
+
+supportTicketSchema.index({ status: 1, created_at: -1 });
+supportTicketSchema.index({ user_id: 1, created_at: -1 });
+
 // ── Models ────────────────────────────────────────────────────────────────────
 
 function getModel(name, schema) {
@@ -702,6 +724,7 @@ function getDatabase() {
     courseProgress: getModel('CourseProgress', courseProgressSchema),
     lessonProgress: getModel('LessonProgress', lessonProgressSchema),
     certificates: getModel('Certificate', certificateSchema),
+    supportTickets: getModel('SupportTicket', supportTicketSchema),
   };
 }
 

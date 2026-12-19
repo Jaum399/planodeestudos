@@ -49,6 +49,7 @@ const CourseLandingPage = lazy(() => import('./pages/app/CourseLanding'));
 const CoursePlayerPage = lazy(() => import('./pages/app/CoursePlayer'));
 const CertificatesPage = lazy(() => import('./pages/app/Certificates'));
 const AdminPricingPage = lazy(() => import('./pages/app/AdminPricing'));
+const SupportPage = lazy(routeImporters.support);
 
 // Fallback mínimo durante carregamento do chunk
 function PageLoader() {
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/suporte" element={<SupportPage />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* Blocked access page */}
@@ -465,6 +467,17 @@ export default function App() {
               <ProtectedRoute>
                 <AppLayout>
                   <AdminPricingPage />
+                </AppLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/app/support"
+            element={
+              <ProtectedRoute>
+                <AppLayout>
+                  <SupportPage />
                 </AppLayout>
               </ProtectedRoute>
             }
