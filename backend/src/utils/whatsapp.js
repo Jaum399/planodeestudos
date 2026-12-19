@@ -63,14 +63,24 @@ async function sendViaBaileysService({ toNumber, text, source }) {
 //   WHATSAPP_PUBLIC_API_URL=https://seu-subdominio.api.infobip.com
 //   WHATSAPP_PUBLIC_API_KEY=sua-api-key
 
-async function sendViaInfobipApi({ toNumber, text, source }) {
+function firstName(value) {
+  const name = String(value || '').trim().split(/\s+/)[0];
+  return name || 'estudante';
+}
+
+async function sendViaInfobipApi({ toNumber, text, source, userName }) {
   const baseUrl = envValue('WHATSAPP_PUBLIC_API_URL').replace(/\/$/, '');
   const apiKey = envValue('WHATSAPP_PUBLIC_API_KEY');
   const senderNumber = getSenderNumber();
 
   if (!baseUrl || !apiKey) return { sent: false, reason: 'not_configured' };
 
-  const endpoint = `${baseUrl}/whatsapp/1/message/text`;
+  const templateName = envValue('WHATSAPP_TEMPLATE_NAME');
+  const templateLanguage = envValue('WHATSAPP_TEMPLATE_LANGUAGE', 'pt_BR');
+  const useTemplate = Boolean(templateName);
+  const endpoint = useTemplate
+    ? `${baseUrl}/whatsapp/1/message/template`
+    : `${baseUrl}/whatsapp/1/message/text`;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
@@ -82,7 +92,18 @@ async function sendViaInfobipApi({ toNumber, text, source }) {
         'Content-Type': 'application/json',
         Authorization: `App ${apiKey}`,
       },
-      body: JSON.stringify({
+      body: JSON.stringify(useTemplate ? {
+        messages: [{
+          from: senderNumber,
+          to: toNumber,
+          content: {
+            templateName,
+            templateData: { body: { placeholders: [firstName(userName)] } },
+            language: templateLanguage,
+          },
+          callbackData: source,
+        }],
+      } : {
         from: senderNumber,
         to: toNumber,
         content: { text },
@@ -98,8 +119,9 @@ async function sendViaInfobipApi({ toNumber, text, source }) {
       return { sent: false, reason: 'provider_error', provider: 'infobip', status: response.status, data: body };
     }
 
-    const deliveryStatus = String(body?.status?.name || '').toUpperCase();
-    const deliveryGroup = String(body?.status?.groupName || '').toUpperCase();
+    const statusObj = body?.messages?.[0]?.status || body?.status || {};
+    const deliveryStatus = String(statusObj?.name || '').toUpperCase();
+    const deliveryGroup = String(statusObj?.groupName || '').toUpperCase();
     if (deliveryStatus.startsWith('REJECTED') || deliveryGroup === 'REJECTED') {
       console.warn('[WhatsApp] Infobip rejeitou a mensagem:', JSON.stringify(body));
       return { sent: false, reason: 'provider_rejected', provider: 'infobip', data: body };
@@ -114,11 +136,11 @@ async function sendViaInfobipApi({ toNumber, text, source }) {
   }
 }
 
-async function sendViaPublicWhatsAppApi({ toNumber, text, source }) {
+async function sendViaPublicWhatsAppApi({ toNumber, text, source, userName }) {
   const provider = envValue('WHATSAPP_PUBLIC_PROVIDER', 'infobip').toLowerCase();
 
   if (provider === 'infobip') {
-    return sendViaInfobipApi({ toNumber, text, source });
+    return sendViaInfobipApi({ toNumber, text, source, userName });
   }
 
   // CallMeBot (chave por numero, uso pessoal)
@@ -198,6 +220,9 @@ function getWhatsAppConfigStatus() {
     publicConfigured: Boolean(envValue('WHATSAPP_PUBLIC_API_URL') && envValue('WHATSAPP_PUBLIC_API_KEY')),
     metaConfigured: Boolean(envValue('WHATSAPP_ACCESS_TOKEN') && envValue('WHATSAPP_PHONE_NUMBER_ID')),
     senderConfigured: Boolean(envValue('WHATSAPP_SENDER_NUMBER')),
+    templateConfigured: Boolean(envValue('WHATSAPP_TEMPLATE_NAME')),
+    templateName: envValue('WHATSAPP_TEMPLATE_NAME') || null,
+    templateLanguage: envValue('WHATSAPP_TEMPLATE_LANGUAGE', 'pt_BR'),
   };
 }
 
@@ -215,8 +240,10 @@ async function sendWhatsAppReminder({ to, userName, reminderText, dueAt, source 
 
   const text = `Oi ${userName || 'estudante'}! Lembrete importante: ${reminderText}. Prazo: ${due}.`;
 
-  // 0) Prioridade maxima: Microservico Baileys (sem API key, usa numero +34641296849)
-  if (envValue('WHATSAPP_BAILEYS_URL')) {
+  // Baileys só é tentado se a API pública (Infobip) não estiver habilitada.
+  const publicInfobipEnabled = envValue('WHATSAPP_PUBLIC_ENABLED') === 'true'
+    && envValue('WHATSAPP_PUBLIC_PROVIDER', 'infobip').toLowerCase() === 'infobip';
+  if (!publicInfobipEnabled && envValue('WHATSAPP_BAILEYS_URL')) {
     try {
       const baileysResult = await sendViaBaileysService({ toNumber, text, source });
       if (baileysResult.sent) return baileysResult;
@@ -231,7 +258,7 @@ async function sendWhatsAppReminder({ to, userName, reminderText, dueAt, source 
   // 1) API publica configuravel (Infobip, CallMeBot, Generic)
   if (envValue('WHATSAPP_PUBLIC_ENABLED') === 'true') {
     try {
-      const publicResult = await sendViaPublicWhatsAppApi({ toNumber, text, source });
+      const publicResult = await sendViaPublicWhatsAppApi({ toNumber, text, source, userName });
       if (publicResult.sent) return publicResult;
       if (publicResult.reason !== 'not_configured') return publicResult;
     } catch (err) {
