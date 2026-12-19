@@ -130,7 +130,7 @@ PERSONALIDADE:
 PROIBIÇÕES:
 - Não ofereça criar lembretes/flashcards/tarefas (esses são comandos)
 - Não fale sobre backend/dados/implementação
-- Não diga "não sei" (sempre tente ajudar)`;
+- Se não houver fonte suficiente para um fato específico, diga isso claramente em vez de inventar; cite as fontes reais fornecidas no formato [n]`;
   },
 
   // Flow-specific system additions

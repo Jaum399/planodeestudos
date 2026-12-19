@@ -1,4 +1,6 @@
 const axios = require('axios');
+const { fetchGrounding, formatGroundingBlock } = require('./contentSources');
+const { resolveCourse, subjectNames } = require('../config/courseCatalog');
 
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 const MODEL_ID = process.env.GEMINI_MODEL || 'gemini-flash-latest';
@@ -197,16 +199,52 @@ Mantenha informações importantes, use **negrito** para conceitos-chave.`;
   }
 }
 
-async function generateJarvisResponse({ userMessage, context = '', conversationHistory = [] }) {
-  const systemInstruction = `Você é Jarvis, assistente de IA educacional especializado em medicina.
+async function generateJarvisResponse({
+  userMessage, user, track, trackHint, smartContext, mapData, history, flow, grounding,
+}) {
+  const firstName = String(user?.name || 'aluno').split(' ')[0];
+  const course = resolveCourse(user?.area, user?.goal);
+  // Grounding por módulo: trechos reais das fontes do curso do aluno.
+  const effectiveGrounding = grounding || await fetchGrounding({
+    area: user?.area, goal: user?.goal, query: userMessage,
+  }).catch(() => null);
 
-PERSONALIDADE: Amigável, empático, preciso, proativo em sugerir recursos.
-FUNÇÕES: Responder dúvidas, sugerir estratégias, dar feedback, motivar, recomendar recursos.
-REGRAS: Respostas 150-300 palavras, use 1-2 emojis máx, seja honesto se não souber.`;
+  const systemInstruction = `Você é o Tigas, assistente de estudos do Ordex, especialista no curso do aluno.
+PERFIL:
+- Nome: ${firstName}
+- Curso/módulo: ${course.area}${course.recognized ? '' : ' (curso ainda não definido — pergunte qual ele prepara)'}
+- Disciplinas do curso: ${subjectNames(course).join(', ')}
+- Objetivo: ${user?.goal || '(não definido)'}
+- Meta: ${user?.weekly_goal_hours || 20}h/semana${track ? `\n- Trilha: ${track} → ${trackHint || ''}` : ''}
 
-  const prompt = `Usuário: "${userMessage}"
+REGRAS:
+- Responda a dúvida concreta com conteúdo do curso dele, não com texto genérico igual para todos.
+- Não recomende conteúdo de outras áreas sem ele pedir.
+- Direto e motivador, em português brasileiro, personalizando pelo nome.
+- Termine com uma ação concreta ou pergunta de engajamento.
+- Não ofereça criar lembretes/flashcards/tarefas (são comandos do app).`;
 
-Responda de forma acessível, educacional e motivadora. Se relevante, sugira próximos passos.`;
+  const contextParts = [];
+  if (smartContext?.dueFlashcards > 0) contextParts.push(`${smartContext.dueFlashcards} flashcards pendentes`);
+  if (smartContext?.todoCount > 0) contextParts.push(`${smartContext.todoCount} tarefas ativas`);
+  if (smartContext?.weakest && smartContext.weakest.total >= 4) {
+    contextParts.push(`matéria mais fraca: ${smartContext.weakest.subject} (${smartContext.weakest.accuracy}%)`);
+  }
+  if (mapData?.nodes?.length > 0) {
+    const pct = Math.round((mapData.nodes.filter((n) => n.completed).length / mapData.nodes.length) * 100);
+    contextParts.push(`mapa ${pct}% (${mapData.total_xp || 0} XP)`);
+  }
+  const historyBlock = (history || []).slice(-8)
+    .map((h) => `${h.role === 'user' ? 'Aluno' : 'Tigas'}: ${h.content}`).join('\n');
+
+  const prompt = [
+    formatGroundingBlock(effectiveGrounding),
+    contextParts.length ? `CONTEXTO DO ALUNO: ${contextParts.join('; ')}` : '',
+    historyBlock ? `HISTÓRICO RECENTE:\n${historyBlock}` : '',
+    flow ? `TOM: ${flow}` : '',
+    `Aluno: "${userMessage}"`,
+    'Responda de forma acessível e específica para o curso dele, citando as fontes [n] quando usar os trechos.',
+  ].filter(Boolean).join('\n\n');
 
   try {
     return await callGemini(prompt, systemInstruction);
@@ -501,6 +539,21 @@ Seja específico, motivador e prático nas recomendações.`;
   }
 }
 
+
+// Utilitários usados por aiRecommendations (antes importados mas inexistentes).
+const TIMEOUTS = { recommendation: 30000, flashcards: 30000, chat: 30000 };
+class QualityMetrics {
+  constructor(kind) { this.kind = kind; this.parseSuccess = false; this.responseLength = 0; }
+  record() { /* métrica interna; sem efeito colateral */ }
+}
+function parseJsonResponse(raw) {
+  const text = String(raw || '').replace(/```json|```/g, '').trim();
+  try { return JSON.parse(text); } catch { /* tenta extrair objeto/array */ }
+  const match = text.match(/[[{][\s\S]*[\]}]/);
+  if (!match) throw new Error('INVALID_JSON_RESPONSE');
+  return JSON.parse(match[0]);
+}
+
 module.exports = {
   isAvailable,
   callGemini,
@@ -516,4 +569,7 @@ module.exports = {
   generateMockExamWithAI,
   generateMnemonicsWithAI,
   analyzeStudyWeaknesses,
+  TIMEOUTS,
+  QualityMetrics,
+  parseJsonResponse,
 };

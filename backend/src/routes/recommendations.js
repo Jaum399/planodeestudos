@@ -143,6 +143,8 @@ async function generateRecommendations(userId) {
 
     // Prepare user stats for analysis
     const userStats = {
+      area: user.area,
+      goal: user.goal,
       subjectAccuracy: accuracyBySubject,
       totalFlashcardsReviewed: userCards.length,
       totalTimeMinutes: userCards.reduce((sum, card) => sum + (card.review_time_minutes || 0), 0),

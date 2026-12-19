@@ -1,6 +1,7 @@
 const { randomUUID } = require('crypto');
 const { getDatabase } = require('../database');
 const aiProvider = require('./aiProvider');
+const { fetchGrounding, formatGroundingBlock } = require('./contentSources');
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -33,7 +34,7 @@ async function ensureAIDeck(userId, subject) {
   return deck;
 }
 
-async function createFlashcardsForTheme({ userId, theme, subject, quantity, deckId, sourceText }) {
+async function createFlashcardsForTheme({ userId, theme, subject, quantity, deckId, sourceText, area, goal }) {
   const normalizedTheme = normalizeTheme(theme);
   const normalizedSource = String(sourceText || '').trim();
 
@@ -48,13 +49,23 @@ async function createFlashcardsForTheme({ userId, theme, subject, quantity, deck
     throw new Error('AI_NOT_CONFIGURED');
   }
 
+  // Sem material do aluno, fundamenta nas fontes reais do módulo do curso.
+  let grounding = null;
+  let effectiveSource = normalizedSource || null;
+  if (!effectiveSource) {
+    grounding = await fetchGrounding({
+      area, goal, subject: safeSubject, query: effectiveTheme,
+    }).catch(() => null);
+    if (grounding?.grounded) effectiveSource = formatGroundingBlock(grounding);
+  }
+
   let cardPairs;
   try {
     cardPairs = await aiProvider.generateFlashcardsWithAI({
       theme: effectiveTheme,
       subject: safeSubject,
       quantity: safeQty,
-      sourceText: normalizedSource || null,
+      sourceText: effectiveSource,
     });
   } catch (err) {
     console.error('[Flashcard] AI generation failed:', err.message);
@@ -109,6 +120,9 @@ async function createFlashcardsForTheme({ userId, theme, subject, quantity, deck
     deck_id: targetDeckId,
     subject: safeSubject,
     theme: effectiveTheme,
+    sources: grounding?.sources || [],
+    grounded: Boolean(grounding?.grounded),
+    course: grounding?.course || null,
   };
 }
 
