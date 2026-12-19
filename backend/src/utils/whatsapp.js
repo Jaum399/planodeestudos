@@ -189,8 +189,23 @@ function isImportantReminder(text) {
   return /(prova|trabalho|entrega|deadline|apresenta[cç][aã]o|semin[aá]rio|avalia[cç][aã]o|teste|exame)/i.test(source);
 }
 
+function getWhatsAppConfigStatus() {
+  return {
+    dryRun: envValue('WHATSAPP_DRY_RUN') === 'true',
+    baileysConfigured: Boolean(envValue('WHATSAPP_BAILEYS_URL')),
+    publicEnabled: envValue('WHATSAPP_PUBLIC_ENABLED') === 'true',
+    publicProvider: envValue('WHATSAPP_PUBLIC_PROVIDER', 'infobip').toLowerCase(),
+    publicConfigured: Boolean(envValue('WHATSAPP_PUBLIC_API_URL') && envValue('WHATSAPP_PUBLIC_API_KEY')),
+    metaConfigured: Boolean(envValue('WHATSAPP_ACCESS_TOKEN') && envValue('WHATSAPP_PHONE_NUMBER_ID')),
+    senderConfigured: Boolean(envValue('WHATSAPP_SENDER_NUMBER')),
+  };
+}
+
 async function sendWhatsAppReminder({ to, userName, reminderText, dueAt, source = 'jarvis' }) {
   const toNumber = normalizeWhatsapp(to);
+  if (envValue('WHATSAPP_DRY_RUN') === 'true') {
+    return { sent: false, reason: 'dry_run', provider: 'dry_run' };
+  }
 
   if (!toNumber) return { sent: false, reason: 'invalid_recipient' };
 
@@ -311,6 +326,7 @@ async function sendWhatsAppReminder({ to, userName, reminderText, dueAt, source 
 
 async function maybeSendImportantReminderWhatsApp(user, reminder) {
   if (!user?.whatsapp) return { sent: false, reason: 'no_whatsapp' };
+  if (user.whatsapp_reminders_opt_in !== true) return { sent: false, reason: 'no_opt_in' };
   if (!isImportantReminder(reminder?.text)) return { sent: false, reason: 'not_important' };
 
   return sendWhatsAppReminder({
@@ -329,5 +345,6 @@ module.exports = {
   sendViaPublicWhatsAppApi,
   sendViaBaileysService,
   sendWhatsAppReminder,
+  getWhatsAppConfigStatus,
   maybeSendImportantReminderWhatsApp,
 };

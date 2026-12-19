@@ -9,6 +9,8 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true },
   password: { type: String, required: true },
   whatsapp: { type: String, default: '' },
+  whatsapp_reminders_opt_in: { type: Boolean, default: false },
+  whatsapp_opt_in_at: { type: String, default: null },
   plan: { type: String, default: 'free' },
   area: { type: String, default: '' },
   goal: { type: String, default: '' },

@@ -184,11 +184,15 @@ router.get('/me', authenticate, (req, res) => {
 // PUT /api/auth/me
 router.put('/me', authenticate, async (req, res) => {
   try {
-    const { name, area, goal, weekly_goal_hours, billingDocument, whatsapp } = req.body;
+    const { name, area, goal, weekly_goal_hours, billingDocument, whatsapp, whatsapp_reminders_opt_in } = req.body;
     const normalizedWhatsapp = normalizeWhatsapp(whatsapp);
     const normalizedBillingDocument = billingDocument !== undefined ? String(billingDocument).replace(/\D/g, '') : undefined;
     if (whatsapp !== undefined && whatsapp !== '' && !normalizedWhatsapp) {
       return res.status(400).json({ error: 'WhatsApp inválido. Use formato internacional com código do país (ex: +34641296849).' });
+    }
+    const effectiveWhatsapp = whatsapp !== undefined ? normalizedWhatsapp : req.user.whatsapp;
+    if (whatsapp_reminders_opt_in === true && !effectiveWhatsapp) {
+      return res.status(400).json({ error: 'Informe um WhatsApp válido para ativar os lembretes.' });
     }
     if (billingDocument !== undefined && normalizedBillingDocument && !isValidBillingDocument(normalizedBillingDocument)) {
       return res.status(400).json({ error: 'CPF/CNPJ inválido. Confira os dígitos informados.' });
@@ -202,7 +206,9 @@ router.put('/me', authenticate, async (req, res) => {
         goal: goal !== undefined ? goal : req.user.goal,
         weekly_goal_hours: weekly_goal_hours || req.user.weekly_goal_hours,
         billingDocument: billingDocument !== undefined ? normalizedBillingDocument : req.user.billingDocument,
-        whatsapp: whatsapp !== undefined ? normalizedWhatsapp : req.user.whatsapp,
+        whatsapp: effectiveWhatsapp,
+        whatsapp_reminders_opt_in: whatsapp_reminders_opt_in !== undefined ? whatsapp_reminders_opt_in === true : req.user.whatsapp_reminders_opt_in === true,
+        whatsapp_opt_in_at: whatsapp_reminders_opt_in === true ? new Date().toISOString() : (whatsapp_reminders_opt_in === false ? null : req.user.whatsapp_opt_in_at || null),
         updated_at: new Date().toISOString(),
       }},
       { new: true }

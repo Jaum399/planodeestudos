@@ -4,6 +4,7 @@ const {
   enqueueDailyReminderDigests,
   processDueNotificationJobs,
 } = require('../services/reminderNotifications');
+const { getWhatsAppConfigStatus } = require('../utils/whatsapp');
 
 const router = express.Router();
 
@@ -30,6 +31,14 @@ async function handleProcess(req, res) {
   const summary = await processDueNotificationJobs({ limit: safeLimit });
   return res.json({ ok: true, summary });
 }
+
+// Status de configuração do WhatsApp (somente booleanos, nunca valores/segredos)
+router.get('/whatsapp-status', (req, res) => {
+  if (!isAuthorized(req)) return res.status(401).json({ error: 'Não autorizado' });
+  const s = getWhatsAppConfigStatus();
+  const ready = !s.dryRun && (s.baileysConfigured || (s.publicEnabled && s.publicConfigured) || s.metaConfigured);
+  res.json({ ready, ...s, quietHours: '22h-7h (WHATSAPP_QUIET_START_HOUR/END_HOUR)', maxPerDay: Number(process.env.WHATSAPP_MAX_PER_DAY || 2) });
+});
 
 router.get('/process-reminders', handleProcess);
 router.post('/process-reminders', handleProcess);

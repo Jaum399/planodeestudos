@@ -3,6 +3,7 @@ export interface User {
   name: string;
   email: string;
   whatsapp?: string;
+  whatsapp_reminders_opt_in?: boolean;
   plan: string;
   area: string;
   goal: string;
