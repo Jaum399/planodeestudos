@@ -917,6 +917,11 @@ router.post('/chat', async (req, res) => {
           area: req.user.area,
           goal: req.user.goal,
         });
+        grounding = {
+          sources: generated.sources || [],
+          grounded: Boolean(generated.grounded),
+          course: generated.course || null,
+        };
         reply = `Perfeito! Criei ${generated.created} flashcards automaticamente sobre ${generated.theme}.`;
         sideEffect = {
           type: 'flashcards_created',
@@ -1044,7 +1049,14 @@ router.post('/chat', async (req, res) => {
     if (intent !== 'reminder_set' && intent !== 'reminder_list') {
       const historyEntry = [
         { role: 'user', content: text, timestamp: now },
-        { role: 'jarvis', content: reply, timestamp: now },
+        {
+          role: 'jarvis',
+          content: reply,
+          timestamp: now,
+          // Fontes exibidas embaixo da resposta; persistem no histórico.
+          sources: grounding?.sources || [],
+          grounded: Boolean(grounding?.grounded),
+        },
       ];
       if (data) {
         await jarvis.findOneAndUpdate(
