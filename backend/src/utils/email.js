@@ -297,9 +297,9 @@ function getEmailConfigStatus() {
   };
 }
 
-async function sendReminderEmail(user, reminder) {
+async function sendReminderEmail(user, reminder, options = {}) {
   if (!user?.email) return { sent: false, skipped: true, reason: 'no_email' };
-  if (isEmailDryRun()) return { sent: false, reason: 'dry_run', provider: 'dry_run' };
+  if (isEmailDryRun() && !options.force) return { sent: false, reason: 'dry_run', provider: 'dry_run' };
 
   const appUrl = getFrontendUrl();
   const firstName = (user.name || 'Estudante').split(' ')[0];
@@ -329,7 +329,8 @@ async function sendReminderEmail(user, reminder) {
     </p>
   `;
 
-  const result = await sendEmail(user.email, '📚 Seu lembrete de estudo — Ordex Estudos', baseTemplate('Lembrete de estudo', body));
+  const subject = options.test ? '[TESTE] 📚 Seu lembrete de estudo — Ordex Estudos' : '📚 Seu lembrete de estudo — Ordex Estudos';
+  const result = await sendEmail(user.email, subject, baseTemplate('Lembrete de estudo', body));
   return result?.skipped
     ? { sent: false, skipped: true, reason: 'not_configured' }
     : { sent: true, provider: result?.provider || 'unknown' };
