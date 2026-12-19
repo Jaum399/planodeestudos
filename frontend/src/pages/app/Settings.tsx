@@ -69,6 +69,7 @@ export default function Settings() {
     goal: user?.goal || '',
     weekly_goal_hours: user?.weekly_goal_hours || 20,
     whatsapp: user?.whatsapp || '',
+    whatsapp_reminders_opt_in: user?.whatsapp_reminders_opt_in === true,
   });
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileSuccess, setProfileSuccess] = useState(false);
@@ -221,6 +222,7 @@ export default function Settings() {
         goal: profileForm.goal,
         weekly_goal_hours: profileForm.weekly_goal_hours,
         whatsapp: profileForm.whatsapp,
+        whatsapp_reminders_opt_in: profileForm.whatsapp_reminders_opt_in,
       });
       updateUser(data.user);
       setProfileSuccess(true);
@@ -344,6 +346,18 @@ export default function Settings() {
               autoComplete="tel"
             />
             <p className="text-[11px] text-gray-600 mt-1">{t('settings_profile_whatsapp_help')}</p>
+            <label className="flex items-start gap-2 mt-3 cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-0.5 accent-primary-500"
+                checked={profileForm.whatsapp_reminders_opt_in}
+                onChange={e => setProfileForm(p => ({ ...p, whatsapp_reminders_opt_in: e.target.checked }))}
+              />
+              <span className="text-xs text-gray-300">
+                Quero receber lembretes de estudo no WhatsApp (plano do dia e prazos).
+                <span className="block text-[11px] text-gray-600">Máximo de 2 por dia, nunca entre 22h e 7h. Desmarque para parar.</span>
+              </span>
+            </label>
           </div>
 
           <div>
