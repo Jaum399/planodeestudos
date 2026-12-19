@@ -39,6 +39,7 @@ const coursesRoutes = require('./routes/courses');
 const certificatesRoutes = require('./routes/certificates');
 const adminRoutes = require('./routes/admin');
 const supportRoutes = require('./routes/support');
+const contentSourcesRoutes = require('./routes/contentSources');
 
 const { initializeDatabase } = require('./database');
 
@@ -105,6 +106,9 @@ app.use('/api/admin', adminRoutes);
 
 // Suporte e sugestões dos usuários
 app.use('/api/support', supportRoutes);
+
+// Fontes reais de conteúdo por módulo de curso (grounding da IA)
+app.use('/api/content-sources', contentSourcesRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });

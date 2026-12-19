@@ -5,6 +5,7 @@ const { authenticate, requireAccess } = require('../middleware/auth');
 const { enqueueReminderNotifications, processDueNotificationJobs } = require('../services/reminderNotifications');
 const { createFlashcardsForTheme } = require('../services/flashcardGeneration');
 const aiProvider = require('../services/aiProvider');
+const { fetchGrounding } = require('../services/contentSources');
 const { analyzeImageForFlashcards, explainImageContent, generateMockExamWithAI, generateMnemonicsWithAI, analyzeStudyWeaknesses } = require('../services/geminiService');
 
 const router = express.Router();
@@ -657,6 +658,8 @@ async function executeNectarActions(actions, userId, user, data, mapData, jarvis
           theme: capitalizeFirst(action.label),
           subject: capitalizeFirst(subject),
           quantity: action.quantity || 8,
+          area: user.area,
+          goal: user.goal,
         });
         executed.push({ ...action, created: true, quantity: generated.created, deck_id: generated.deck_id });
 
@@ -899,6 +902,7 @@ router.post('/chat', async (req, res) => {
     const flow = getNeedFlow(text, data?.history || []);
     let reply = '';
     let sideEffect = null;
+    let grounding = null;
 
     if (intent === 'flashcard_generate') {
       const request = extractFlashcardRequest(text, req.user.area);
@@ -910,6 +914,8 @@ router.post('/chat', async (req, res) => {
           theme: request.theme,
           subject: request.subject,
           quantity: request.quantity,
+          area: req.user.area,
+          goal: req.user.goal,
         });
         reply = `Perfeito! Criei ${generated.created} flashcards automaticamente sobre ${generated.theme}.`;
         sideEffect = {
@@ -989,6 +995,10 @@ router.post('/chat', async (req, res) => {
     } else {
       if (aiProvider.isAvailable()) {
         try {
+          const track = detectObjectiveTrack(req.user);
+          grounding = await fetchGrounding({
+            area: req.user.area, goal: req.user.goal, query: text,
+          }).catch(() => null);
           reply = await aiProvider.generateJarvisResponse({
             userMessage: text,
             user: req.user,
@@ -999,6 +1009,7 @@ router.post('/chat', async (req, res) => {
             history: data?.history || [],
             intent,
             flow,
+            grounding,
           });
         } catch (err) {
           console.warn('[Jarvis] AI generation falhou, usando template:', err.message);
@@ -1049,7 +1060,15 @@ router.post('/chat', async (req, res) => {
       }
     }
 
-    res.json({ reply, intent, sideEffect });
+    res.json({
+      reply,
+      intent,
+      sideEffect,
+      // Fontes reais do módulo usadas para fundamentar a resposta (se houve).
+      sources: grounding?.sources || [],
+      grounded: Boolean(grounding?.grounded),
+      course: grounding?.course || null,
+    });
   } catch (err) {
     console.error('Jarvis chat error:', err);
     res.status(500).json({ error: 'Erro no Tigas' });

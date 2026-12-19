@@ -1,6 +1,7 @@
 const { callGemini, QualityMetrics, TIMEOUTS, parseJsonResponse } = require('./geminiService');
 const { RECOMMENDATION_PROMPTS } = require('../config/aiPrompts');
 const { resolveCourse, topicsForSubject, priorityTopics, subjectNames } = require('../config/courseCatalog');
+const { fetchGrounding, formatGroundingBlock } = require('./contentSources');
 
 class AIRecommendationService {
   async analyzeUserLearningPattern(userStats) {
@@ -150,7 +151,16 @@ class AIRecommendationService {
 
     try {
       const course = resolveCourse(userProfile?.area, userProfile?.goal);
-      const prompt = `Baseado na análise do aluno:
+      const focusTopic = userAnalysis.weak_areas[0]
+        ? `${userAnalysis.weak_areas[0].subject} ${topicsForSubject(course, userAnalysis.weak_areas[0].subject)[0] || ''}`
+        : (priorityTopics(course, 1)[0]
+          ? `${priorityTopics(course, 1)[0].subject} ${priorityTopics(course, 1)[0].topic}` : course.area);
+      const grounding = await fetchGrounding({
+        area: userProfile?.area, goal: userProfile?.goal, query: focusTopic,
+      }).catch(() => null);
+      const prompt = `${formatGroundingBlock(grounding)}
+
+Baseado na análise do aluno:
 - Curso/trilha: ${course.area} (disciplinas: ${subjectNames(course).join(', ')})
 - Áreas fracas: ${userAnalysis.weak_areas.map(w => `${w.subject} (${w.accuracy}%)`).join(', ') || 'nenhuma registrada ainda'}
 - Ritmo de aprendizado: ${userAnalysis.learning_pace}
@@ -178,7 +188,7 @@ Sugira uma estratégia de estudo personalizada com 3-4 passos concretos e prazos
 
       metrics.parseSuccess = true;
       metrics.record({ retryCount: 0 });
-      return parsed;
+      return { ...parsed, sources: grounding?.sources || [], grounded: Boolean(grounding?.grounded) };
     } catch (error) {
       metrics.record({ parseSuccess: false, error: error.message });
       return this.fallbackStrategy(userAnalysis, userProfile);

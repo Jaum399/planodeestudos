@@ -1,4 +1,6 @@
 const axios = require('axios');
+const { fetchGrounding, formatGroundingBlock } = require('./contentSources');
+const { resolveCourse, subjectNames } = require('../config/courseCatalog');
 
 const OPENAI_BASE_URL = 'https://api.openai.com/v1';
 const TIMEOUT_MS = 30000;
@@ -130,7 +132,7 @@ ${text.slice(0, 4000)}`;
   };
 }
 
-async function generateJarvisResponse({ userMessage, user, track, trackHint, smartContext, mapData, history, intent, flow }) {
+async function generateJarvisResponse({ userMessage, user, track, trackHint, smartContext, mapData, history, intent, flow, grounding }) {
   const firstName = user.name.split(' ')[0];
   const area = user.area || 'área não definida';
   const goal = user.goal || 'meta não definida';
@@ -145,6 +147,8 @@ PERFIL DO ALUNO:
 - Objetivo: ${goal}
 - Meta semanal: ${weeklyHours}h
 - Trilha detectada: ${track} → ${trackHint}
+- Curso/módulo: ${resolveCourse(user.area, user.goal).area}
+- Disciplinas do curso: ${subjectNames(resolveCourse(user.area, user.goal)).join(', ')}
 
 REGRAS DE RESPOSTA:
 - Seja direto, motivador e objetivo. Máximo 2 a 3 frases.
@@ -184,7 +188,12 @@ REGRAS DE RESPOSTA:
     .map((h) => `${h.role === 'user' ? 'Aluno' : 'Tigas'}: ${h.content}`)
     .join('\n');
 
-  const prompt = `${contextBlock}
+  const effectiveGrounding = grounding || await fetchGrounding({
+    area: user.area, goal: user.goal, query: userMessage,
+  }).catch(() => null);
+
+  const prompt = `${formatGroundingBlock(effectiveGrounding)}
+${contextBlock}
 
 ${historyBlock ? `HISTÓRICO RECENTE:\n${historyBlock}\n` : ''}INTENÇÃO DETECTADA: ${intent}
 TOM NECESSÁRIO: ${flow}

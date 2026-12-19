@@ -233,6 +233,8 @@ router.post('/flashcards/generate', async (req, res) => {
       quantity: Number(quantity || 8),
       deckId: deck_id ? String(deck_id) : undefined,
       sourceText: safeSourceText || undefined,
+      area: req.user.area,
+      goal: req.user.goal,
     });
 
     return res.status(201).json(result);
