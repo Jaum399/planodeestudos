@@ -33,3 +33,18 @@ Atenção: Baileys não é a API oficial; o número pode ser banido. Use número
 - `WHATSAPP_DRY_RUN=true` na Vercel: nada é enviado; a fila marca o canal como ignorado (dry_run).
 - Desligar tudo: `WHATSAPP_PUBLIC_ENABLED=false`, remover `WHATSAPP_BAILEYS_URL` e tokens Meta.
   O sistema continua funcionando e usa e-mail.
+
+## Lembretes por SMS e e-mail
+- **Configurações do aluno** (mesma tela do WhatsApp): três caixas independentes —
+  WhatsApp (opt-in), SMS (opt-in, usa o celular salvo) e e-mail (ativado por padrão,
+  pode desativar). Todos respeitam máximo de 2/dia por canal e horário silencioso 22h–7h.
+- **SMS via Infobip** (mesma conta do WhatsApp): reutiliza `WHATSAPP_PUBLIC_API_URL`/
+  `WHATSAPP_PUBLIC_API_KEY` (ou `SMS_API_URL`/`SMS_API_KEY`). Variáveis não-secretas:
+  `SMS_ENABLED=true`, `SMS_FROM=Ordex` (remetente configurável) e `SMS_DRY_RUN=true`.
+  O SMS só envia de verdade com `SMS_DRY_RUN=false` explícito **e saldo na Infobip**.
+- **E-mail**: canal próprio via Resend (`RESEND_API_KEY`/`RESEND_FROM`) ou SMTP
+  (`EMAIL_USER`/`EMAIL_PASS`), assunto "Seu lembrete de estudo — Ordex Estudos",
+  com link para a plataforma e instrução para desativar em Configurações.
+  `EMAIL_DRY_RUN=true` coloca o e-mail em modo teste (nada é enviado).
+- Status dos três canais (só booleanos): `GET /api/notifications/whatsapp-status`
+  com `x-cron-secret` — inclui `sms` e `email`.

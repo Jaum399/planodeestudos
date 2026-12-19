@@ -184,7 +184,7 @@ router.get('/me', authenticate, (req, res) => {
 // PUT /api/auth/me
 router.put('/me', authenticate, async (req, res) => {
   try {
-    const { name, area, goal, weekly_goal_hours, billingDocument, whatsapp, whatsapp_reminders_opt_in } = req.body;
+    const { name, area, goal, weekly_goal_hours, billingDocument, whatsapp, whatsapp_reminders_opt_in, sms_reminders_opt_in, email_reminders_opt_in } = req.body;
     const normalizedWhatsapp = normalizeWhatsapp(whatsapp);
     const normalizedBillingDocument = billingDocument !== undefined ? String(billingDocument).replace(/\D/g, '') : undefined;
     if (whatsapp !== undefined && whatsapp !== '' && !normalizedWhatsapp) {
@@ -193,6 +193,9 @@ router.put('/me', authenticate, async (req, res) => {
     const effectiveWhatsapp = whatsapp !== undefined ? normalizedWhatsapp : req.user.whatsapp;
     if (whatsapp_reminders_opt_in === true && !effectiveWhatsapp) {
       return res.status(400).json({ error: 'Informe um WhatsApp válido para ativar os lembretes.' });
+    }
+    if (sms_reminders_opt_in === true && !effectiveWhatsapp) {
+      return res.status(400).json({ error: 'Informe um celular válido para ativar os lembretes por SMS.' });
     }
     if (billingDocument !== undefined && normalizedBillingDocument && !isValidBillingDocument(normalizedBillingDocument)) {
       return res.status(400).json({ error: 'CPF/CNPJ inválido. Confira os dígitos informados.' });
@@ -209,6 +212,9 @@ router.put('/me', authenticate, async (req, res) => {
         whatsapp: effectiveWhatsapp,
         whatsapp_reminders_opt_in: whatsapp_reminders_opt_in !== undefined ? whatsapp_reminders_opt_in === true : req.user.whatsapp_reminders_opt_in === true,
         whatsapp_opt_in_at: whatsapp_reminders_opt_in === true ? new Date().toISOString() : (whatsapp_reminders_opt_in === false ? null : req.user.whatsapp_opt_in_at || null),
+        sms_reminders_opt_in: sms_reminders_opt_in !== undefined ? sms_reminders_opt_in === true : req.user.sms_reminders_opt_in === true,
+        sms_opt_in_at: sms_reminders_opt_in === true ? new Date().toISOString() : (sms_reminders_opt_in === false ? null : req.user.sms_opt_in_at || null),
+        email_reminders_opt_in: email_reminders_opt_in !== undefined ? email_reminders_opt_in === true : req.user.email_reminders_opt_in !== false,
         updated_at: new Date().toISOString(),
       }},
       { new: true }

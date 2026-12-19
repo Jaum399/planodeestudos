@@ -6,6 +6,16 @@ const { sendSmsReminder, isSmsConfigured } = require('../utils/sms');
 
 const TERMINAL_STATUSES = new Set(['sent', 'failed']);
 
+// Canais por preferência do aluno: WhatsApp e SMS exigem opt-in explícito;
+// e-mail vem ativado (comportamento atual) e o aluno pode desativar em Configurações.
+function channelPrefs(user, phone) {
+  return {
+    whatsapp: Boolean(phone) && user?.whatsapp_reminders_opt_in === true,
+    sms: Boolean(phone) && user?.sms_reminders_opt_in === true && isSmsConfigured(),
+    email: Boolean(user?.email) && user?.email_reminders_opt_in !== false,
+  };
+}
+
 function nowIso() {
   return new Date().toISOString();
 }
@@ -107,9 +117,7 @@ async function enqueueDailyReminderDigests({ horizonDays = 7, dryRun = false } =
     if (!user || reminders.length === 0) continue;
 
     const targetWhatsApp = reminders.find((item) => item.alert_whatsapp)?.alert_whatsapp || user.whatsapp || '';
-    const hasWhatsApp = Boolean(targetWhatsApp) && user?.whatsapp_reminders_opt_in === true;
-    const hasEmail = Boolean(user.email);
-    const hasSms = hasWhatsApp && isSmsConfigured();
+    const { whatsapp: hasWhatsApp, sms: hasSms, email: hasEmail } = channelPrefs(user, targetWhatsApp);
     if (!hasWhatsApp && !hasEmail && !hasSms) {
       summary.skippedNoChannel += 1;
       continue;
@@ -177,9 +185,7 @@ async function enqueueReminderNotifications(user, reminder, source = 'jarvis') {
   if (!userId) return { queued: false, reason: 'missing_user_id' };
   if (!reminder?.id) return { queued: false, reason: 'missing_reminder_id' };
 
-  const hasWhatsApp = Boolean(user?.whatsapp) && user?.whatsapp_reminders_opt_in === true;
-  const hasEmail = Boolean(user?.email);
-  const hasSms = hasWhatsApp && isSmsConfigured();
+  const { whatsapp: hasWhatsApp, sms: hasSms, email: hasEmail } = channelPrefs(user, user?.whatsapp || '');
   if (!hasWhatsApp && !hasEmail && !hasSms) {
     return { queued: false, reason: 'no_contact_channel' };
   }
@@ -255,9 +261,7 @@ async function enqueueDeadlineReminderNotification({
   }
 
   const targetWhatsApp = recipientWhatsApp || user?.whatsapp || '';
-  const hasWhatsApp = Boolean(targetWhatsApp) && user?.whatsapp_reminders_opt_in === true;
-  const hasEmail = Boolean(user?.email);
-  const hasSms = hasWhatsApp && isSmsConfigured();
+  const { whatsapp: hasWhatsApp, sms: hasSms, email: hasEmail } = channelPrefs(user, targetWhatsApp);
   if (!hasWhatsApp && !hasEmail && !hasSms) {
     return { queued: false, reason: 'no_contact_channel' };
   }
@@ -336,9 +340,7 @@ async function enqueueReminderCreatedNotification({
   }
 
   const targetWhatsApp = recipientWhatsApp || user?.whatsapp || '';
-  const hasWhatsApp = Boolean(targetWhatsApp) && user?.whatsapp_reminders_opt_in === true;
-  const hasEmail = Boolean(user?.email);
-  const hasSms = hasWhatsApp && isSmsConfigured();
+  const { whatsapp: hasWhatsApp, sms: hasSms, email: hasEmail } = channelPrefs(user, targetWhatsApp);
   if (!hasWhatsApp && !hasEmail && !hasSms) {
     return { queued: false, reason: 'no_contact_channel' };
   }
@@ -426,11 +428,11 @@ function isQuietHour(date = new Date()) {
   return start < end ? (hour >= start && hour < end) : (hour >= start || hour < end);
 }
 
-async function whatsappSentTodayCount(userId) {
+async function channelSentTodayCount(userId, channel) {
   const { notificationJobs } = getDatabase();
   const since = startOfUtcDay(new Date()).toISOString();
   const jobs = await notificationJobs.find({ user_id: userId, status: 'sent', sent_at: { $gte: since } });
-  return (jobs || []).filter((j) => j.channels?.whatsapp === 'sent').length;
+  return (jobs || []).filter((j) => j.channels?.[channel] === 'sent').length;
 }
 
 async function processJob(job) {
@@ -439,15 +441,21 @@ async function processJob(job) {
   const reminder = buildReminderFromPayload(job.payload);
   const attempts = [];
 
-  let whatsappPending = job.channels.whatsapp === 'pending' && Boolean(job.payload.user_whatsapp);
-  let whatsappSkipReason = '';
-  if (whatsappPending && isQuietHour()) { whatsappPending = false; whatsappSkipReason = 'quiet_hours'; }
-  if (whatsappPending) {
-    const maxPerDay = Math.max(1, Number(process.env.WHATSAPP_MAX_PER_DAY || 2));
-    if (await whatsappSentTodayCount(job.user_id) >= maxPerDay) { whatsappPending = false; whatsappSkipReason = 'daily_limit'; }
+  const maxPerDay = Math.max(1, Number(process.env.REMINDERS_MAX_PER_DAY || process.env.WHATSAPP_MAX_PER_DAY || 2));
+  const quiet = isQuietHour();
+  async function gate(channel, hasTarget) {
+    if (job.channels[channel] !== 'pending' || !hasTarget) return { pending: false, skipReason: '' };
+    if (quiet) return { pending: false, skipReason: 'quiet_hours' };
+    if (await channelSentTodayCount(job.user_id, channel) >= maxPerDay) return { pending: false, skipReason: 'daily_limit' };
+    return { pending: true, skipReason: '' };
   }
-  const smsPending = job.channels.sms === 'pending' && Boolean(job.payload.user_whatsapp);
-  const emailPending = job.channels.email === 'pending' && Boolean(job.payload.user_email);
+  const waGate = await gate('whatsapp', Boolean(job.payload.user_whatsapp));
+  const smsGate = await gate('sms', Boolean(job.payload.user_whatsapp));
+  const emailGate = await gate('email', Boolean(job.payload.user_email));
+  const whatsappPending = waGate.pending;
+  const whatsappSkipReason = waGate.skipReason;
+  const smsPending = smsGate.pending;
+  const emailPending = emailGate.pending;
 
   let whatsappSent = false;
   let smsSent = false;
@@ -505,12 +513,16 @@ async function processJob(job) {
   };
 
   const whatsappDryRun = whatsAppAttempt?.detail?.reason === 'dry_run';
+  const smsDryRun = smsAttempt?.detail?.reason === 'dry_run';
+  const emailDryRun = emailAttempt?.detail?.reason === 'dry_run';
   if (whatsappPending) channels.whatsapp = whatsappSent ? 'sent' : (whatsappDryRun ? 'skipped' : 'failed');
   if (whatsappSkipReason && job.channels.whatsapp === 'pending') channels.whatsapp = 'skipped';
-  if (smsPending) channels.sms = smsSent ? 'sent' : 'failed';
-  if (emailPending) channels.email = emailSent ? 'sent' : 'failed';
+  if (smsPending) channels.sms = smsSent ? 'sent' : (smsDryRun ? 'skipped' : 'failed');
+  if (smsGate.skipReason && job.channels.sms === 'pending') channels.sms = 'skipped';
+  if (emailPending) channels.email = emailSent ? 'sent' : (emailDryRun ? 'skipped' : 'failed');
+  if (emailGate.skipReason && job.channels.email === 'pending') channels.email = 'skipped';
 
-  const allPendingChannelsSent = (!whatsappPending || whatsappSent || whatsappDryRun) && (!smsPending || smsSent) && (!emailPending || emailSent);
+  const allPendingChannelsSent = (!whatsappPending || whatsappSent || whatsappDryRun) && (!smsPending || smsSent || smsDryRun) && (!emailPending || emailSent || emailDryRun);
 
   if (allPendingChannelsSent) {
     await notificationJobs.updateOne(
@@ -560,8 +572,8 @@ async function processJob(job) {
         next_attempt_at: nextAttemptAt,
         channels: {
           whatsapp: whatsappPending ? (whatsappSent ? 'sent' : (whatsappDryRun ? 'skipped' : 'pending')) : channels.whatsapp,
-          sms: smsPending ? (smsSent ? 'sent' : 'pending') : channels.sms,
-          email: emailPending ? (emailSent ? 'sent' : 'pending') : channels.email,
+          sms: smsPending ? (smsSent ? 'sent' : (smsDryRun ? 'skipped' : 'pending')) : channels.sms,
+          email: emailPending ? (emailSent ? 'sent' : (emailDryRun ? 'skipped' : 'pending')) : channels.email,
         },
         last_error: 'delivery_failed',
       },
@@ -621,4 +633,5 @@ module.exports = {
   enqueueDailyReminderDigests,
   processDueNotificationJobs,
   isQuietHour,
+  channelPrefs,
 };
