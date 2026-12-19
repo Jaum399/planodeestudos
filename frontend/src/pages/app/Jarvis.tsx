@@ -4,6 +4,7 @@ import { jarvisApi, mindmapApi } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePreferences } from '../../contexts/PreferencesContext';
 import type { JarvisMessage, JarvisReminder, MindMapData, NectarAction } from '../../types';
+import AiSources from '../../components/AiSources';
 
 // Web Speech API types
 interface SpeechRecognitionEvent extends Event {
@@ -226,7 +227,13 @@ export default function JarvisPage() {
         }
       }
 
-      const jarvisMsg: JarvisMessage = { role: 'jarvis', content: data.reply, timestamp: new Date().toISOString() };
+      const jarvisMsg: JarvisMessage = {
+        role: 'jarvis',
+        content: data.reply,
+        timestamp: new Date().toISOString(),
+        sources: Array.isArray(data.sources) ? data.sources : [],
+        grounded: Boolean(data.grounded),
+      };
       setMessages(prev => [...prev, jarvisMsg]);
       speak(data.reply);
 
@@ -469,6 +476,7 @@ export default function JarvisPage() {
                     : 'bg-app-card border border-cyan-500/20 text-gray-200 rounded-tl-sm'
                 }`}>
                   {msg.content}
+                  {msg.role === 'jarvis' && <AiSources sources={msg.sources} />}
                 </div>
               </div>
             ))}
