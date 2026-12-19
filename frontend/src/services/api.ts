@@ -85,7 +85,7 @@ export const authApi = {
   login: (data: { email: string; password: string }) =>
     api.post('/auth/login', data),
   me: () => api.get('/auth/me'),
-  updateMe: (data: { name?: string; area?: string; goal?: string; weekly_goal_hours?: number; billingDocument?: string; whatsapp?: string }) =>
+  updateMe: (data: { name?: string; area?: string; goal?: string; weekly_goal_hours?: number; billingDocument?: string; whatsapp?: string; whatsapp_reminders_opt_in?: boolean }) =>
     api.put('/auth/me', data),
   changePassword: (data: { current_password: string; new_password: string }) =>
     api.put('/auth/password', data),
