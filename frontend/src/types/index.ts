@@ -141,10 +141,21 @@ export interface JarvisReminder {
   created_at: string;
 }
 
+export interface AiSource {
+  title: string;
+  url?: string;
+  snippet?: string;
+  year?: number;
+  source?: string;
+  sourceLabel?: string;
+}
+
 export interface JarvisMessage {
   role: 'user' | 'jarvis';
   content: string;
   timestamp: string;
+  sources?: AiSource[];
+  grounded?: boolean;
 }
 
 export interface NectarAction {
