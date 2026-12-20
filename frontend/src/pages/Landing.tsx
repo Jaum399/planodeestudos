@@ -895,74 +895,33 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
             <h2 className="section-title">Invista no seu <span className="gradient-text">futuro</span></h2>
-            <p className="section-subtitle">Comece com 7 dias grátis, sem cartão. Depois, todos os planos incluem acesso completo a todos os recursos.</p>
+            <p className="section-subtitle">Comece com 7 dias grátis, sem cartão. Ao fim do teste, o acesso é bloqueado automaticamente, sem cobrança — para continuar, assine por R$ 19,90/mês com acesso completo a todos os recursos.</p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-            {/* Mensal */}
-            <div className="card-glass rounded-2xl p-6 border border-app-border">
-              <span className="badge bg-gray-700/50 text-gray-300 mb-2 inline-block">50% OFF</span>
-              <h3 className="text-white text-xl font-bold mt-2">Mensal</h3>
-              <div className="my-4">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-gray-400 text-sm">R$</span>
-                  <span className="text-4xl font-black text-white">29</span>
-                  <span className="text-gray-500 text-sm">/mês</span>
-                </div>
-                <p className="text-gray-600 text-xs line-through mt-1">R$58/mês</p>
-              </div>
-              <button onClick={() => navigate('/register')} className="w-full py-3 rounded-xl border border-primary-600/50 text-primary-300 hover:bg-primary-600/10 font-semibold text-sm transition-all mb-2">
-                Começar agora
-              </button>
-              <p className="text-gray-600 text-xs text-center">Acesso por 1 mês</p>
-            </div>
-
-            {/* Semestral */}
-            <div className="card-glass rounded-2xl p-6 border border-app-border">
-              <div className="h-6 mb-2" />
-              <h3 className="text-white text-xl font-bold mt-2">Semestral</h3>
-              <div className="my-4">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-gray-400 text-sm">R$</span>
-                  <span className="text-4xl font-black text-white">21</span>
-                  <span className="text-gray-500 text-sm">/mês</span>
-                </div>
-                <p className="text-gray-600 text-xs line-through mt-1">R$42/mês</p>
-                <p className="text-emerald-400 text-xs font-medium mt-1">+ 10% OFF no PIX</p>
-              </div>
-              <button onClick={() => navigate('/register')} className="w-full py-3 rounded-xl border border-primary-600/50 text-primary-300 hover:bg-primary-600/10 font-semibold text-sm transition-all mb-2">
-                Começar agora
-              </button>
-              <p className="text-gray-600 text-xs text-center">Acesso por 6 meses</p>
-            </div>
-
-            {/* Anual - popular */}
-            <div className="relative rounded-2xl p-6 border border-primary-600/60" style={{ background: 'linear-gradient(135deg, #120d2e 0%, #1a0f3e 100%)' }}>
+          <div className="max-w-md mx-auto">
+            <div className="relative rounded-2xl p-8 border border-primary-600/60 text-center" style={{ background: 'linear-gradient(135deg, #120d2e 0%, #1a0f3e 100%)' }}>
               <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                <span className="badge bg-primary-600 text-white px-4 py-1.5 text-xs">⭐ Mais popular</span>
+                <span className="badge bg-primary-600 text-white px-4 py-1.5 text-xs">7 dias grátis, sem cartão</span>
               </div>
-              <span className="badge bg-primary-600/30 text-primary-300 mb-2 inline-block">50% OFF</span>
-              <h3 className="text-white text-xl font-bold mt-2">Anual</h3>
+              <h3 className="text-white text-xl font-bold mt-2">Acesso completo</h3>
               <div className="my-4">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-gray-400 text-sm">12x de R$</span>
-                  <span className="text-4xl font-black text-white">16</span>
+                <div className="flex items-baseline justify-center gap-1">
+                  <span className="text-gray-400 text-sm">R$</span>
+                  <span className="text-5xl font-black text-white">19,90</span>
                   <span className="text-gray-400 text-sm">/mês</span>
                 </div>
-                <p className="text-gray-600 text-xs line-through mt-1">R$32/mês</p>
-                <p className="text-emerald-400 text-xs font-medium mt-1">+ 17% OFF no PIX</p>
-                <p className="text-primary-300 text-xs font-semibold mt-1">Menos de 60 centavos por dia!</p>
+                <p className="text-gray-400 text-sm mt-2">Teste grátis por 7 dias. Ao final, o bloqueio é automático e sem cobrança.</p>
               </div>
               <button onMouseEnter={() => preloadRoute('/register')} onFocus={() => preloadRoute('/register')} onClick={() => navigate('/register')} className="btn-primary w-full justify-center py-3 text-sm mb-2">
-                Melhor escolha
+                Testar 7 dias grátis
               </button>
-              <p className="text-gray-500 text-xs text-center">Acesso por 12 meses</p>
+              <p className="text-gray-500 text-xs text-center">Sem cartão no teste. Depois, R$ 19,90/mês.</p>
             </div>
           </div>
 
           {/* Features list */}
           <div className="mt-12 max-w-2xl mx-auto">
-            <p className="text-center text-gray-400 text-sm font-medium mb-6">Todos os planos liberam exatamente as mesmas funções:</p>
+            <p className="text-center text-gray-400 text-sm font-medium mb-6">O acesso completo libera todas as funções:</p>
             <div className="grid sm:grid-cols-2 gap-2.5">
               {planFeatures.map((f, i) => (
                 <div key={i} className="flex items-center gap-2.5 text-sm text-gray-300">
