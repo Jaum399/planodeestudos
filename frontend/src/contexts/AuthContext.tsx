@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authApi } from '../services/api';
 import type { User } from '../types';
-import { normalizeEmail, onlyDigits } from '../utils/formAutomation';
+import { normalizeEmail } from '../utils/formAutomation';
 
 interface AuthContextType {
   user: User | null;
@@ -9,7 +9,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, billingDocument: string, area?: string, whatsapp?: string) => Promise<void>;
+  register: (name: string, email: string, password: string, area?: string) => Promise<void>;
   logout: () => void;
   updateUser: (data: Partial<User>) => void;
 }
@@ -81,14 +81,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     sessionStorage.setItem('ordex_login_event', `${Date.now()}_${data.user.id}`);
   }, []);
 
-  const register = useCallback(async (name: string, email: string, password: string, billingDocument: string, area?: string, whatsapp?: string) => {
+  const register = useCallback(async (name: string, email: string, password: string, area?: string) => {
     const { data } = await authApi.register({
       name: String(name || '').trim(),
       email: normalizeEmail(email),
       password,
-      billingDocument: onlyDigits(billingDocument),
       area,
-      whatsapp: onlyDigits(whatsapp || ''),
     });
     setToken(data.token);
     setUser(data.user);

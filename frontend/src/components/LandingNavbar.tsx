@@ -42,7 +42,7 @@ export default function LandingNavbar() {
           <nav className="hidden md:flex items-center gap-8">
             <a href="#features" className="nav-link public-nav-link">Recursos</a>
             <a href="#pricing" className="nav-link public-nav-link">Preços</a>
-            <a href="#testimonials" className="nav-link public-nav-link">Depoimentos</a>
+            <a href="#como-funciona" className="nav-link public-nav-link">Como funciona</a>
           </nav>
 
           {/* CTA buttons */}
@@ -52,7 +52,7 @@ export default function LandingNavbar() {
               Entrar
             </button>
             <button onMouseEnter={() => preloadRoute('/register')} onFocus={() => preloadRoute('/register')} onClick={() => navigate('/register')} className="btn-primary text-sm py-2 px-5">
-              Criar conta
+              Testar 7 dias grátis
             </button>
           </div>
 
@@ -73,14 +73,14 @@ export default function LandingNavbar() {
         <div className="md:hidden bg-app-surface border-t border-white/5 px-4 py-4 space-y-3 animate-fade-in">
           <a href="#features" className="block nav-link public-nav-link py-2" onClick={() => setIsOpen(false)}>Recursos</a>
           <a href="#pricing" className="block nav-link public-nav-link py-2" onClick={() => setIsOpen(false)}>Preços</a>
-          <a href="#testimonials" className="block nav-link public-nav-link py-2" onClick={() => setIsOpen(false)}>Depoimentos</a>
+          <a href="#como-funciona" className="block nav-link public-nav-link py-2" onClick={() => setIsOpen(false)}>Como funciona</a>
           <PublicPreferenceControls compact className="pt-2" />
           <div className="flex gap-3 pt-2">
             <button onMouseEnter={() => preloadRoute('/login')} onFocus={() => preloadRoute('/login')} onClick={() => navigate('/login')} className="btn-secondary text-sm py-2 flex-1 justify-center">
               Entrar
             </button>
             <button onMouseEnter={() => preloadRoute('/register')} onFocus={() => preloadRoute('/register')} onClick={() => navigate('/register')} className="btn-primary text-sm py-2 flex-1 justify-center">
-              Cadastrar
+              Testar 7 dias grátis
             </button>
           </div>
         </div>

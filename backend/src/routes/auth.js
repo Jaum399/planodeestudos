@@ -80,8 +80,8 @@ router.post('/register', async (req, res) => {
   try {
     const { name, email, password, area, whatsapp, billingDocument } = req.body;
 
-    if (!name || !email || !password || !billingDocument) {
-      return res.status(400).json({ error: 'Nome, email, senha e CPF são obrigatórios' });
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: 'Nome, email e senha são obrigatórios' });
     }
     if (password.length < 6) {
       return res.status(400).json({ error: 'A senha deve ter pelo menos 6 caracteres' });
@@ -94,8 +94,9 @@ router.post('/register', async (req, res) => {
     if (whatsapp && !normalizedWhatsapp) {
       return res.status(400).json({ error: 'WhatsApp inválido. Use formato internacional com código do país (ex: +34641296849).' });
     }
-    const normalizedCpf = normalizeCpf(billingDocument);
-    if (!isValidCpf(normalizedCpf)) {
+    // CPF é opcional no cadastro; só é pedido depois, se necessário para pagamento.
+    const normalizedCpf = billingDocument ? normalizeCpf(billingDocument) : '';
+    if (normalizedCpf && !isValidCpf(normalizedCpf)) {
       return res.status(400).json({ error: 'CPF inválido' });
     }
 
@@ -104,9 +105,11 @@ router.post('/register', async (req, res) => {
     if (existing) {
       return res.status(409).json({ error: 'Este e-mail já está cadastrado.' });
     }
-    const existingCpf = await users.findOne({ billingDocument: normalizedCpf });
-    if (existingCpf) {
-      return res.status(409).json({ error: 'Este CPF já está cadastrado.' });
+    if (normalizedCpf) {
+      const existingCpf = await users.findOne({ billingDocument: normalizedCpf });
+      if (existingCpf) {
+        return res.status(409).json({ error: 'Este CPF já está cadastrado.' });
+      }
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
