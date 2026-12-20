@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { authenticate, requireAccess, isPrivilegedUser, isAdminUser } = require('../middleware/auth');
 const { getDatabase } = require('../database');
-const { computeUserStats } = require('../services/userStats');
+const { computeUserStats, listUsers } = require('../services/userStats');
 const SINGLE_MONTHLY_PRICE = 19.90;
 
 // Admin-only middleware
@@ -30,6 +30,21 @@ router.get('/user-stats', authenticate, requireAdmin, async (req, res) => {
   } catch (error) {
     console.error('User stats error:', error);
     res.status(500).json({ error: 'Erro ao calcular estatísticas de usuários' });
+  }
+});
+
+// ── GET /api/admin/users - Lista de usuários cadastrados (somente admin) ────
+// Nome, e-mail, área/curso, status e cadastro. Nunca senha/hash/token/pagamento.
+router.get('/users', authenticate, requireAdmin, async (req, res) => {
+  try {
+    let query = getDatabase().users.find({});
+    if (query && typeof query.select === 'function') query = query.select('name email area plan subscriptionStatus trial_ends_at created_at');
+    if (query && typeof query.lean === 'function') query = query.lean();
+    const users = await query;
+    res.json(listUsers(users, { q: req.query.q, page: req.query.page, limit: req.query.limit }, new Date(), isPrivilegedUser));
+  } catch (error) {
+    console.error('Admin users list error:', error);
+    res.status(500).json({ error: 'Erro ao listar usuários' });
   }
 });
 
