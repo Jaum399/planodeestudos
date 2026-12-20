@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { PreferencesProvider } from './contexts/PreferencesContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -8,6 +8,8 @@ import AccessibilityOnboarding from './components/AccessibilityOnboarding';
 import PremiumGuard from './components/PremiumGuard';
 import BlockedGuard from './components/BlockedGuard';
 import { routeImporters } from './utils/routePrefetch';
+import ConsentBanner from './components/ConsentBanner';
+import { initAnalytics, trackPageView } from './utils/analytics';
 
 // Páginas públicas
 const Landing = lazy(routeImporters.landing);
@@ -60,11 +62,23 @@ function PageLoader() {
   );
 }
 
+// Envia page_view ao Google Analytics a cada navegação da SPA (após consentimento).
+function AnalyticsTracker() {
+  const location = useLocation();
+  useEffect(() => {
+    initAnalytics();
+    trackPageView(location.pathname + location.search);
+  }, [location.pathname, location.search]);
+  return null;
+}
+
 export default function App() {
   return (
     <PreferencesProvider>
       <AuthProvider>
         <BrowserRouter>
+          <AnalyticsTracker />
+          <ConsentBanner />
           <Suspense fallback={<PageLoader />}>
           <Routes>
           {/* Public routes */}

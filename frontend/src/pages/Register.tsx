@@ -4,6 +4,7 @@ import { BrainCircuit, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import PublicPreferenceControls from '../components/PublicPreferenceControls';
 import { formatCpf, formatWhatsappBr, normalizeEmail, onlyDigits, safeReadJson, safeWriteJson } from '../utils/formAutomation';
+import { trackSignUp } from '../utils/analytics';
 
 const REGISTER_DRAFT_KEY = 'ordex.register.draft';
 
@@ -65,6 +66,7 @@ export default function Register() {
     try {
       await register(name.trim(), normalizeEmail(email), password, cleanCpf, area, cleanWhatsapp);
       localStorage.removeItem(REGISTER_DRAFT_KEY);
+      trackSignUp();
       navigate('/app/dashboard');
     } catch (err: unknown) {
       const raw = (err as { response?: { data?: { error?: unknown } } })?.response?.data?.error;

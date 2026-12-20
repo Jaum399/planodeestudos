@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle, Clock3, Loader2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { authApi, paymentApi } from '../../services/api';
+import { trackPurchase } from '../../utils/analytics';
 
 export default function PaymentSuccess() {
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ export default function PaymentSuccess() {
           const plan = statusRes.data?.plan || '';
           const isAnyPremiumPlan = plan !== 'free' && plan !== '' && statusRes.data?.subscriptionStatus === 'active';
           if (isAnyPremiumPlan) {
+            trackPurchase();
             setStatus('success');
             return;
           }
