@@ -51,6 +51,7 @@ const CourseLandingPage = lazy(() => import('./pages/app/CourseLanding'));
 const CoursePlayerPage = lazy(() => import('./pages/app/CoursePlayer'));
 const CertificatesPage = lazy(() => import('./pages/app/Certificates'));
 const AdminPricingPage = lazy(() => import('./pages/app/AdminPricing'));
+const AdminStatsPage = lazy(() => import('./pages/app/AdminStats'));
 const SupportPage = lazy(routeImporters.support);
 
 // Fallback mínimo durante carregamento do chunk
@@ -481,6 +482,18 @@ export default function App() {
               <ProtectedRoute>
                 <AppLayout>
                   <AdminPricingPage />
+                </AppLayout>
+              </ProtectedRoute>
+            }
+          />
+
+
+          <Route
+            path="/app/admin/estatisticas"
+            element={
+              <ProtectedRoute>
+                <AppLayout>
+                  <AdminStatsPage />
                 </AppLayout>
               </ProtectedRoute>
             }

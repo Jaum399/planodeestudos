@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { authenticate, requireAccess } = require('../middleware/auth');
+const { authenticate, requireAccess, isPrivilegedUser } = require('../middleware/auth');
+const { getDatabase } = require('../database');
+const { computeUserStats } = require('../services/userStats');
 const SINGLE_MONTHLY_PRICE = 19.90;
 
 // Admin-only middleware
@@ -12,12 +14,26 @@ function requireAdmin(req, res, next) {
 
   // Check if user is admin (can be added to user schema later)
   const ADMIN_USERS = (process.env.ADMIN_USER_IDS || '').split(',').map(id => id.trim());
-  if (!ADMIN_USERS.includes(user._id)) {
+  if (!ADMIN_USERS.includes(String(user._id || user.id || '')) && !isPrivilegedUser(user)) {
     return res.status(403).json({ error: 'Acesso negado - requer permissão admin' });
   }
 
   next();
 }
+
+// ── GET /api/admin/user-stats - Estatísticas agregadas de usuários (admin) ───
+router.get('/user-stats', authenticate, requireAdmin, async (req, res) => {
+  try {
+    let query = getDatabase().users.find({});
+    if (query && typeof query.select === 'function') query = query.select('plan subscriptionStatus trial_ends_at created_at area email');
+    if (query && typeof query.lean === 'function') query = query.lean();
+    const users = await query;
+    res.json(computeUserStats(users, new Date(), isPrivilegedUser));
+  } catch (error) {
+    console.error('User stats error:', error);
+    res.status(500).json({ error: 'Erro ao calcular estatísticas de usuários' });
+  }
+});
 
 // ── GET /api/admin/plans - Obter configuração atual dos planos ────────────────
 router.get('/plans', authenticate, requireAdmin, (req, res) => {
