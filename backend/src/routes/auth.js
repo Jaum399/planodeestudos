@@ -181,6 +181,43 @@ router.get('/me', authenticate, (req, res) => {
   res.json({ user: { ...req.user, access } });
 });
 
+// POST /api/auth/trial/start — ativa teste grátis de 7 dias (uma vez por conta)
+router.post('/trial/start', authenticate, async (req, res) => {
+  try {
+    const { users } = getDatabase();
+    const current = await users.findOne({ _id: req.user.id });
+    if (!current) return res.status(404).json({ error: 'Usuário não encontrado' });
+    const doc = current.toObject ? current.toObject() : { ...current };
+
+    const isPremiumActive =
+      isPrivilegedUser(doc) ||
+      ((doc.plan === 'mensal' || doc.plan === 'premium' || doc.plan === 'premium_medhub') &&
+        doc.subscriptionStatus === 'active');
+    if (isPremiumActive) {
+      return res.status(409).json({ error: 'Você já tem acesso premium ativo.', code: 'already_premium' });
+    }
+    if (doc.trial_started_at || doc.trial_ends_at) {
+      return res.status(409).json({ error: 'O teste grátis de 7 dias já foi usado nesta conta.', code: 'trial_already_used' });
+    }
+
+    const now = new Date();
+    const ends = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    // Claim atômico: só grava se o teste ainda não foi iniciado.
+    const updated = await users.findOneAndUpdate(
+      { _id: req.user.id, $or: [{ trial_started_at: null }, { trial_started_at: { $exists: false } }] },
+      { $set: { trial_started_at: now.toISOString(), trial_ends_at: ends.toISOString(), updated_at: now.toISOString() } },
+      { new: true }
+    );
+    if (!updated) {
+      return res.status(409).json({ error: 'O teste grátis de 7 dias já foi usado nesta conta.', code: 'trial_already_used' });
+    }
+    return res.json({ user: sanitizeUser(updated), message: 'Teste grátis de 7 dias ativado.' });
+  } catch (err) {
+    console.error('Start trial error:', err);
+    return res.status(500).json({ error: 'Erro ao ativar teste grátis' });
+  }
+});
+
 // PUT /api/auth/me
 router.put('/me', authenticate, async (req, res) => {
   try {

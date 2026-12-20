@@ -895,7 +895,7 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
             <h2 className="section-title">Invista no seu <span className="gradient-text">futuro</span></h2>
-            <p className="section-subtitle">Todos os planos incluem acesso completo a todos os recursos.</p>
+            <p className="section-subtitle">Comece com 7 dias grátis, sem cartão. Depois, todos os planos incluem acesso completo a todos os recursos.</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">

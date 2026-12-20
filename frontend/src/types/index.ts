@@ -13,12 +13,17 @@ export interface User {
   billingDocument?: string;
   created_at: string;
   grace_period_ends_at?: string;
+  trial_started_at?: string | null;
+  trial_ends_at?: string | null;
   subscriptionStatus?: string;
   access?: {
     blocked: boolean;
-    type?: 'premium' | 'grace' | 'free';
+    type?: 'premium' | 'grace' | 'trial' | 'free';
     daysLeft?: number;
-    reason?: 'payment_overdue' | 'payment_required';
+    reason?: 'payment_overdue' | 'payment_required' | 'trial_expired';
+    trialEligible?: boolean;
+    trialUsed?: boolean;
+    trialEndsAt?: string | null;
   };
 }
 

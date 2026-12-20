@@ -39,7 +39,17 @@ function getAccessStatus(user) {
     (user.plan === 'mensal' || user.plan === 'premium' || user.plan === 'premium_medhub') &&
     user.subscriptionStatus === 'active'
   ) {
-    return { blocked: false, type: 'premium' };
+    return { blocked: false, type: 'premium', trialEligible: false, trialUsed: Boolean(user.trial_started_at) };
+  }
+
+  // Teste grátis de 7 dias ativo — acesso premium completo, sem cobrança.
+  // Ao expirar, o bloqueio abaixo volta a valer automaticamente.
+  if (user.trial_ends_at) {
+    const trialEnd = new Date(user.trial_ends_at);
+    if (!Number.isNaN(trialEnd.getTime()) && now <= trialEnd) {
+      const daysLeft = Math.max(1, Math.ceil((trialEnd - now) / (1000 * 60 * 60 * 24)));
+      return { blocked: false, type: 'trial', daysLeft, trialEndsAt: user.trial_ends_at, trialUsed: true, trialEligible: false };
+    }
   }
 
   // Assinatura vencida — verificar carência de 3 dias
@@ -54,8 +64,16 @@ function getAccessStatus(user) {
     return { blocked: true, reason: 'payment_overdue' };
   }
 
-  // Sem pagamento confirmado: acesso bloqueado até assinatura ativa.
-  return { blocked: true, type: 'free', reason: 'payment_required' };
+  // Sem pagamento confirmado: acesso bloqueado até assinatura ativa ou teste grátis.
+  const trialUsed = Boolean(user.trial_started_at || user.trial_ends_at);
+  return {
+    blocked: true,
+    type: 'free',
+    reason: trialUsed ? 'trial_expired' : 'payment_required',
+    trialUsed,
+    trialEligible: !trialUsed,
+    trialEndsAt: user.trial_ends_at || null,
+  };
 }
 
 async function authenticate(req, res, next) {

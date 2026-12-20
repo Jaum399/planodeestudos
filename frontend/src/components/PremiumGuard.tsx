@@ -16,7 +16,7 @@ export default function PremiumGuard({ children, feature = 'esta funcionalidade'
   const hasTemporaryAccess = Boolean(
     user?.access &&
     !user.access.blocked &&
-    (user.access.type === 'grace' || user.access.type === 'premium')
+    (user.access.type === 'grace' || user.access.type === 'premium' || user.access.type === 'trial')
   );
 
   if (isPremiumPlan || hasTemporaryAccess) {
