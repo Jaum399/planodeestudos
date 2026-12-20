@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Lock, CreditCard, Loader2, Zap } from 'lucide-react';
 import { paymentApi } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
+import TrialBanner from '../../components/TrialBanner';
 
 export default function Blocked() {
   const { user } = useAuth();
@@ -31,14 +32,22 @@ export default function Blocked() {
         </div>
 
         <h1 className="text-2xl font-bold text-white mb-2">
-          {reason === 'payment_required' ? 'Pagamento necessário' : 'Acesso suspenso'}
+          {reason === 'trial_expired'
+            ? 'Seu teste grátis acabou'
+            : reason === 'payment_required'
+              ? 'Pagamento necessário'
+              : 'Acesso suspenso'}
         </h1>
 
         <p className="text-gray-400 mb-8">
-          {reason === 'payment_required'
-            ? 'Sua conta foi criada com sucesso, mas o acesso é liberado apenas após confirmação do pagamento.'
-            : 'Seu pagamento está em atraso há mais de 3 dias. Regularize para reativar o acesso imediatamente.'}
+          {reason === 'trial_expired'
+            ? 'Os 7 dias de teste terminaram e o acesso foi bloqueado automaticamente, sem nenhuma cobrança. Assine por R$19,90/mês para reativar na hora.'
+            : reason === 'payment_required'
+              ? 'Sua conta foi criada com sucesso. Comece com 7 dias grátis, sem cartão, ou assine para liberar o acesso completo.'
+              : 'Seu pagamento está em atraso há mais de 3 dias. Regularize para reativar o acesso imediatamente.'}
         </p>
+
+        <div className="mb-6"><TrialBanner /></div>
 
         {/* Plan card */}
         <div className="bg-app-card border border-primary-500/40 rounded-2xl p-6 mb-6 text-left">
@@ -79,7 +88,7 @@ export default function Blocked() {
             ) : (
               <CreditCard size={18} />
             )}
-            {reason === 'payment_required' ? 'Assinar agora — R$19,90/mês' : 'Regularizar pagamento'}
+            {reason === 'payment_overdue' ? 'Regularizar pagamento' : 'Assinar agora — R$19,90/mês'}
           </button>
 
           {error && <p className="text-red-400 text-sm mt-3 text-center">{error}</p>}

@@ -25,6 +25,9 @@ const userSchema = new mongoose.Schema({
   subscriptionStatus: { type: String, default: null },
   // Período de carência de 3 dias após vencimento
   grace_period_ends_at: { type: String, default: null },
+  // Teste grátis de 7 dias (uma única vez por conta, sem cartão)
+  trial_started_at: { type: String, default: null },
+  trial_ends_at: { type: String, default: null },
   reset_token: { type: String, default: null },
   reset_token_expires: { type: String, default: null },
   created_at: { type: String },

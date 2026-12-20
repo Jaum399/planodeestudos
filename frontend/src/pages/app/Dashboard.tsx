@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart2, Layers, BookOpen, Calendar, Flame, Target, CheckCircle, Clock, Zap, Lock, Timer, Play, FolderOpen, FileText, GraduationCap, BrainCircuit, Users, TrendingUp, TrendingDown, AlertCircle, ChevronRight, ChevronDown } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import TrialBanner from '../../components/TrialBanner';
 import { usePreferences } from '../../contexts/PreferencesContext';
 import { analyticsApi, flashcardsApi } from '../../services/api';
 import type { AnalyticsData, FlashcardDeckProgress, FlashcardsProgressSummary } from '../../types';
@@ -179,6 +180,8 @@ export default function Dashboard() {
         </h1>
         <p className="text-gray-400 mt-1">{t('dash_summary_subtitle')}</p>
       </div>
+
+      <TrialBanner />
 
       {isLoading && (
         <div role="status" aria-live="polite" className="card-glass rounded-2xl p-4 text-sm text-gray-400">

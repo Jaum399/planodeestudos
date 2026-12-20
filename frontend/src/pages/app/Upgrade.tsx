@@ -4,6 +4,7 @@ import { Check, Crown, Shield, ArrowLeft, Loader2, Zap, ExternalLink, Star } fro
 import { useAuth } from '../../contexts/AuthContext';
 import { authApi, paymentApi } from '../../services/api';
 import PublicPreferenceControls from '../../components/PublicPreferenceControls';
+import TrialBanner from '../../components/TrialBanner';
 import { formatCpfOrCnpj, onlyDigits, safeReadJson } from '../../utils/formAutomation';
 
 type PlanType = 'premium';
@@ -191,6 +192,8 @@ export default function Upgrade() {
         </div>
         <PublicPreferenceControls compact />
       </div>
+
+      <div className="max-w-md mx-auto mb-8"><TrialBanner /></div>
 
       {/* Pricing cards */}
       <div className="grid grid-cols-1 max-w-md mx-auto gap-4 mb-8">
