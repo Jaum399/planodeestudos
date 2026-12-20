@@ -2,7 +2,7 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const { randomUUID } = require('crypto');
 const { getDatabase } = require('../database');
-const { authenticate, isPrivilegedUser } = require('../middleware/auth');
+const { authenticate, isPrivilegedUser, isAdminUser } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -66,12 +66,7 @@ function emailValido(email) {
 }
 
 function requireAdmin(req, res, next) {
-  const adminIds = (process.env.ADMIN_USER_IDS || '')
-    .split(',')
-    .map((id) => id.trim())
-    .filter(Boolean);
-  const userId = String(req.user?._id || req.user?.id || '');
-  if (adminIds.includes(userId) || isPrivilegedUser(req.user)) {
+  if (isAdminUser(req.user)) {
     return next();
   }
   return res.status(403).json({ error: 'Acesso negado - requer permissão admin' });
