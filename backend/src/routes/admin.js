@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authenticate, requireAccess, isPrivilegedUser } = require('../middleware/auth');
+const { authenticate, requireAccess, isPrivilegedUser, isAdminUser } = require('../middleware/auth');
 const { getDatabase } = require('../database');
 const { computeUserStats } = require('../services/userStats');
 const SINGLE_MONTHLY_PRICE = 19.90;
@@ -12,9 +12,7 @@ function requireAdmin(req, res, next) {
     return res.status(401).json({ error: 'Não autenticado' });
   }
 
-  // Check if user is admin (can be added to user schema later)
-  const ADMIN_USERS = (process.env.ADMIN_USER_IDS || '').split(',').map(id => id.trim());
-  if (!ADMIN_USERS.includes(String(user._id || user.id || '')) && !isPrivilegedUser(user)) {
+  if (!isAdminUser(user)) {
     return res.status(403).json({ error: 'Acesso negado - requer permissão admin' });
   }
 

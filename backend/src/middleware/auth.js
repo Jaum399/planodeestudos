@@ -1,14 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { getDatabase } = require('../database');
 
-const PRIVILEGED_EMAILS = new Set([
-  'jmsfagundes@gmail.com',
-  'ttavaresmed@gmail.com',
-]);
-
-function isPrivilegedUser(user) {
-  return PRIVILEGED_EMAILS.has(String(user?.email || '').trim().toLowerCase());
-}
+const { isPrivilegedUser, isAdminUser } = require('../services/adminAccess');
 
 function withUserPrivileges(user) {
   if (!isPrivilegedUser(user)) return user;
@@ -119,4 +112,4 @@ async function requireAccess(req, res, next) {
   next();
 }
 
-module.exports = { authenticate, requireAccess, getAccessStatus, isPrivilegedUser, withUserPrivileges };
+module.exports = { authenticate, requireAccess, getAccessStatus, isPrivilegedUser, isAdminUser, withUserPrivileges };
