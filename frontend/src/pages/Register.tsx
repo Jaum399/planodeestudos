@@ -3,14 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BrainCircuit, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import PublicPreferenceControls from '../components/PublicPreferenceControls';
-import { formatCpf, formatWhatsappBr, normalizeEmail, onlyDigits, safeReadJson, safeWriteJson } from '../utils/formAutomation';
+import { normalizeEmail, safeReadJson, safeWriteJson } from '../utils/formAutomation';
 import { trackSignUp } from '../utils/analytics';
 
 const REGISTER_DRAFT_KEY = 'ordex.register.draft';
 
 function loadRegisterDraft() {
-  return safeReadJson<{ name: string; email: string; cpf: string; area: string; whatsapp: string }>(REGISTER_DRAFT_KEY, {
-    name: '', email: '', cpf: '', area: '', whatsapp: '',
+  return safeReadJson<{ name: string; email: string; area: string }>(REGISTER_DRAFT_KEY, {
+    name: '', email: '', area: '',
   });
 }
 
@@ -25,9 +25,7 @@ export default function Register() {
   const [name, setName] = useState(draft.name || '');
   const [email, setEmail] = useState(draft.email || '');
   const [password, setPassword] = useState('');
-  const [cpf, setCpf] = useState(draft.cpf || '');
   const [area, setArea] = useState(draft.area || '');
-  const [whatsapp, setWhatsapp] = useState(draft.whatsapp || '');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -39,11 +37,9 @@ export default function Register() {
     safeWriteJson(REGISTER_DRAFT_KEY, {
       name,
       email: normalizeEmail(email),
-      cpf,
       area,
-      whatsapp,
     });
-  }, [name, email, cpf, area, whatsapp]);
+  }, [name, email, area]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -52,19 +48,9 @@ export default function Register() {
       setError('A senha deve ter pelo menos 6 caracteres.');
       return;
     }
-    const cleanCpf = onlyDigits(cpf);
-    const cleanWhatsapp = onlyDigits(whatsapp);
-    if (cleanCpf.length !== 11) {
-      setError('Informe um CPF válido com 11 dígitos.');
-      return;
-    }
-    if (cleanWhatsapp && cleanWhatsapp.length < 10) {
-      setError('Informe um WhatsApp válido com DDD.');
-      return;
-    }
     setIsLoading(true);
     try {
-      await register(name.trim(), normalizeEmail(email), password, cleanCpf, area, cleanWhatsapp);
+      await register(name.trim(), normalizeEmail(email), password, area);
       localStorage.removeItem(REGISTER_DRAFT_KEY);
       trackSignUp();
       navigate('/app/dashboard');
@@ -100,7 +86,7 @@ export default function Register() {
           </div>
 
           <h1 className="text-2xl font-bold text-white public-heading mb-1">Crie sua conta</h1>
-          <p className="text-gray-400 text-sm public-subheading mb-7">Conclua o cadastro e assine para liberar o acesso</p>
+          <p className="text-gray-400 text-sm public-subheading mb-7">Crie sua conta e teste 7 dias grátis, sem cartão e sem CPF</p>
 
           {error && (
             <div role="alert" aria-live="assertive" className="bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3 text-red-400 text-sm mb-5">
@@ -171,24 +157,6 @@ export default function Register() {
               <p id="register-password-help" className="text-[11px] text-gray-600 mt-1">Use pelo menos 6 caracteres.</p>
             </div>
 
-            <div>
-              <label htmlFor="register-cpf" className="block text-gray-400 text-xs font-medium mb-1.5">CPF (obrigatório)</label>
-              <input
-                id="register-cpf"
-                name="billingDocument"
-                type="text"
-                value={cpf}
-                onChange={e => setCpf(formatCpf(e.target.value))}
-                placeholder="000.000.000-00"
-                className="input-field"
-                required
-                inputMode="numeric"
-                aria-invalid={!!error}
-                aria-describedby={`register-cpf-help${error ? ' register-form-error' : ''}`}
-                autoComplete="off"
-              />
-              <p id="register-cpf-help" className="text-[11px] text-gray-600 mt-1">Digite apenas os 11 dígitos do CPF ou com máscara.</p>
-            </div>
 
             <div>
               <label htmlFor="register-area" className="block text-gray-400 text-xs font-medium mb-1.5">Área de estudo (opcional)</label>
@@ -207,23 +175,6 @@ export default function Register() {
               </select>
             </div>
 
-            <div>
-              <label htmlFor="register-whatsapp" className="block text-gray-400 text-xs font-medium mb-1.5">WhatsApp (opcional)</label>
-              <input
-                id="register-whatsapp"
-                name="whatsapp"
-                type="tel"
-                value={whatsapp}
-                onChange={e => setWhatsapp(formatWhatsappBr(e.target.value))}
-                placeholder="(31) 99999-9999"
-                className="input-field"
-                inputMode="tel"
-                aria-invalid={!!error}
-                aria-describedby={`register-whatsapp-help${error ? ' register-form-error' : ''}`}
-                autoComplete="tel"
-              />
-              <p id="register-whatsapp-help" className="text-[11px] text-gray-600 mt-1">Usado para alertas importantes de provas e trabalhos.</p>
-            </div>
 
             <button
               type="submit"
@@ -236,7 +187,7 @@ export default function Register() {
                   Criando conta...
                 </>
               ) : (
-                'Criar conta'
+                'Criar conta e testar grátis'
               )}
             </button>
             {error && <span id="register-form-error" className="sr-only">{error}</span>}
@@ -244,8 +195,8 @@ export default function Register() {
 
           <p className="text-center text-gray-500 text-xs mt-5">
             Ao criar uma conta, você concorda com nossos{' '}
-            <a href="#" className="text-primary-400 hover:underline">Termos de Uso</a> e{' '}
-            <a href="#" className="text-primary-400 hover:underline">Política de Privacidade</a>.
+            <Link to="/termos" className="text-primary-400 hover:underline">Termos de Uso</Link> e{' '}
+            <Link to="/privacidade" className="text-primary-400 hover:underline">Política de Privacidade</Link>.
           </p>
 
           <p className="text-center text-gray-500 text-sm mt-4">

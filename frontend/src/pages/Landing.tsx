@@ -1,9 +1,9 @@
 ﻿import { useNavigate } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BrainCircuit, Zap, Calendar, Layers, BookOpen, BarChart2,
-  Smartphone, CheckCircle2, Star, ArrowRight, Shield, Clock, Award,
-  Bell, Laptop, Phone, TrendingUp, Users, ChevronDown,
+  Smartphone, CheckCircle2, ArrowRight, Shield, Clock,
+  Bell, Laptop, Phone, ChevronDown,
   MessageSquare, Sparkles, Send
 } from 'lucide-react';
 import LandingNavbar from '../components/LandingNavbar';
@@ -15,39 +15,24 @@ const areas = [
   'Magistratura', 'Medicina', 'Engenharia', 'Direito', 'Administração',
 ];
 
-const testimonials = [
-  { handle: '@lucas_med', role: 'Residência USP', text: 'Lembretes automáticos salvaram minha vida na revisão de Anatomia. Aprovado! 🩺', stars: 5 },
-  { handle: '@adv.carol', role: 'Aprovada OAB', text: 'Passei de primeira na OAB! O cronograma focou só no que eu errava. Surreal.', stars: 5 },
-  { handle: '@júlia.estuda', role: 'Medicina Federal', text: 'Saí de 600 pra 940 na média geral. A IA organizou toda a minha bagunça. ❤️', stars: 5 },
-  { handle: '@thiago_rfb', role: 'Auditor Fiscal', text: 'Trabalho e estudo. O app ajustou meus horários perfeitamente. Nome no DOU! 🚀', stars: 5 },
-  { handle: '@eng.matheus', role: 'Politécnica', text: 'Cálculo 3 finalmente saiu! A curva de esquecimento funciona mesmo.', stars: 5 },
-  { handle: '@psi.ana', role: 'Psicologia PUC', text: 'Amei a interface! Consigo ver exatamente onde estou falhando. Recomendo dms!', stars: 5 },
-];
-
 const planFeatures = [
-  'Revisões inteligentes com IA (Curva de Hermann)',
-  'Planner validado por +5.000 estudantes',
-  'Flashcards com IA',
-  'Organização estilo Kanban',
-  'Notificações automáticas de revisão',
-  'Sincronização de Revisões com Provas',
-  'Importação de Edital com IA',
-  'Integração com Google Calendar',
-  'Cronograma semanal automático',
-  'Interface limpa e sem distrações',
-  'Analytics de desempenho com IA',
-  'Simulador de revisões com IA',
+  'Plano de estudos adaptado ao seu curso',
+  'Disciplinas e tópicos prioritários da sua área',
+  'Flashcards com IA e fontes exibidas',
+  'Assistente Tigas com fontes do seu módulo',
+  'Plano do dia e semana sugerida',
+  'Revisões e flashcards para revisar sem reler tudo',
+  'Lembretes de estudo por e-mail com opt-in',
+  'Dashboard com dias restantes do teste',
+  'Suporte e sugestões dentro do app',
+  'Acesso pelo navegador, no celular ou computador',
 ];
 
 const planFeaturesExtra = [
-  'Geração inteligente de horários',
-  'Revisões dinâmicas com desempenho',
-  'Banco de questões integrado',
-  'Mapa mental com IA',
-  'Suporte prioritário',
-  'Acesso via mobile e desktop',
-  'Lembretes por WhatsApp',
-  'Relatórios semanais automáticos',
+  'Conteúdo separado por curso: ENEM, OAB, Medicina e mais',
+  'Fontes reais citadas nas respostas da IA',
+  'Sem cartão para começar o teste',
+  'Bloqueio automático ao fim do teste, sem cobrança',
 ];
 
 const plannerDays = [
@@ -120,54 +105,15 @@ const jarvisScenarios: { label: string; messages: JarvisMsg[] }[] = [
   },
 ];
 
-// Animated counter hook
-function useCountUp(target: number, isVisible: boolean) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!isVisible) return;
-    const duration = 2000;
-    const steps = 60;
-    const increment = target / steps;
-    let current = 0;
-    const timer = setInterval(() => {
-      current += increment;
-      if (current >= target) { setCount(target); clearInterval(timer); }
-      else setCount(Math.floor(current));
-    }, duration / steps);
-    return () => clearInterval(timer);
-  }, [isVisible, target]);
-  return count;
-}
-
 export default function Landing() {
   const navigate = useNavigate();
-  const [retentionPct, setRetentionPct] = useState(0);
   const [plannerSlide, setPlannerSlide] = useState(0);
   const [notifSlide, setNotifSlide] = useState(0);
   const [fcIndex, setFcIndex] = useState(0);
   const [fcFlipped, setFcFlipped] = useState(false);
-  const [counterVisible, setCounterVisible] = useState(false);
   const [showExtraFeatures, setShowExtraFeatures] = useState(false);
   const [jarvisScenario, setJarvisScenario] = useState(0);
   const [jarvisStep, setJarvisStep] = useState(0);
-  const counterRef = useRef<HTMLDivElement>(null);
-  const studentsCount = useCountUp(5000, counterVisible);
-
-  // Scroll-based retention counter
-  useEffect(() => {
-    const onScroll = () => {
-      const el = document.getElementById('simulador-section');
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const windowH = window.innerHeight;
-      if (rect.top < windowH && rect.bottom > 0) {
-        const progress = Math.min(1, (windowH - rect.top) / (windowH + rect.height));
-        setRetentionPct(Math.round(progress * 94));
-      }
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   // Auto-advance planner slides
   useEffect(() => {
@@ -179,13 +125,6 @@ export default function Landing() {
   useEffect(() => {
     const t = setInterval(() => setNotifSlide(p => (p + 1) % notifications.length), 2500);
     return () => clearInterval(t);
-  }, []);
-
-  // Intersection observer for counter
-  useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setCounterVisible(true); }, { threshold: 0.3 });
-    if (counterRef.current) obs.observe(counterRef.current);
-    return () => obs.disconnect();
   }, []);
 
   // Jarvis chat animation
@@ -239,7 +178,7 @@ export default function Landing() {
 
               <div className="flex flex-col sm:flex-row gap-3 mb-8">
                 <button onMouseEnter={() => preloadRoute('/register')} onFocus={() => preloadRoute('/register')} onClick={() => navigate('/register')} className="btn-primary text-base px-8 py-4 glow-pulse">
-                  Garantir meu acesso agora
+                  Testar 7 dias grátis
                   <ArrowRight size={18} />
                 </button>
                 <a href="#features" className="btn-secondary text-base px-8 py-4 justify-center">
@@ -248,7 +187,7 @@ export default function Landing() {
               </div>
 
               <div className="flex flex-wrap items-center gap-5 text-sm text-gray-500">
-                {[{ icon: Shield, text: 'Pagamento 100% seguro' }, { icon: Clock, text: 'Garantia de 7 dias' }, { icon: Award, text: '+5.000 aprovados' }].map(({ icon: Icon, text }) => (
+                {[{ icon: Shield, text: 'Sem cartão no teste' }, { icon: Clock, text: 'Bloqueio automático, sem cobrança' }, { icon: CheckCircle2, text: 'Depois, R$ 19,90/mês' }].map(({ icon: Icon, text }) => (
                   <div key={text} className="flex items-center gap-1.5">
                     <Icon size={14} className="text-primary-400" />
                     <span>{text}</span>
@@ -414,16 +353,16 @@ export default function Landing() {
               </div>
               <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Sua memória, otimizada pela IA</h2>
               <p className="text-gray-400 text-base leading-relaxed mb-6">
-                Nossa IA analisa seu perfil psicológico para criar uma curva de esquecimento única para sua memória. Resultado: você revisa menos, lembra mais.
+                Organize revisões espaçadas e flashcards para voltar ao conteúdo antes de esquecer. O gráfico abaixo é apenas uma ilustração do conceito, não uma promessa de retenção.
               </p>
               <div className="flex gap-6">
                 <div>
-                  <p className="text-3xl font-black text-white">{retentionPct}%</p>
-                  <p className="text-gray-500 text-xs">Retenção Estimada</p>
+                  <p className="text-3xl font-black text-white">7 dias</p>
+                  <p className="text-gray-500 text-xs">de teste grátis, sem cartão</p>
                 </div>
                 <div>
-                  <p className="text-3xl font-black text-primary-400">IA</p>
-                  <p className="text-gray-500 text-xs">Personalizada</p>
+                  <p className="text-3xl font-black text-primary-400">Fontes</p>
+                  <p className="text-gray-500 text-xs">citadas nas respostas da IA</p>
                 </div>
               </div>
             </div>
@@ -433,7 +372,7 @@ export default function Landing() {
               <div className="flex justify-between items-center mb-4">
                 <span className="text-white text-sm font-semibold">Sua Memória</span>
                 <span className="flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-semibold px-2.5 py-1 rounded-full">
-                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" /> Ao vivo
+                  <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" /> Exemplo ilustrativo
                 </span>
               </div>
               <div className="w-full h-40 relative">
@@ -451,7 +390,7 @@ export default function Landing() {
               </div>
               <div className="flex justify-between text-xs text-gray-500 mt-2">
                 <span>Sem revisão</span>
-                <span className="text-primary-400 font-semibold">Revisão ideal: Hoje, 14h</span>
+                <span className="text-primary-400 font-semibold">Exemplo: revisar hoje</span>
               </div>
             </div>
           </div>
@@ -634,7 +573,7 @@ export default function Landing() {
                   <h3 className="text-white text-xl font-bold mb-2">Cronograma Automático</h3>
                   <p className="text-gray-400 text-sm mb-4">A IA analisa seu tempo livre e distribui as matérias de forma inteligente. Nunca mais perca tempo fazendo grade manualmente.</p>
                   <button onClick={() => navigate('/register')} className="inline-flex items-center gap-1.5 text-primary-400 hover:text-primary-300 text-sm font-semibold transition-colors">
-                    Gerar meu plano <ArrowRight size={14} />
+                    Testar 7 dias grátis <ArrowRight size={14} />
                   </button>
                 </div>
                 <div className="w-full md:w-64 flex-shrink-0">
@@ -806,7 +745,7 @@ export default function Landing() {
                     <span className="text-primary-300 text-xs font-semibold">Organização estilo Kanban</span>
                   </div>
                   <h3 className="text-white text-xl font-bold">Planner de Estudos</h3>
-                  <p className="text-gray-400 text-sm">O mesmo planner que já ajudou +5.000 aprovados, agora melhorado com IA.</p>
+                  <p className="text-gray-400 text-sm">Organize disciplinas e tópicos do seu curso em um plano que você consegue seguir.</p>
                 </div>
               </div>
               {/* Scrolling topics */}
@@ -842,48 +781,23 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Counter */}
-      <section ref={counterRef} className="py-16 md:py-20 bg-app-surface/40 defer-render-section">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-3 gap-8 text-center">
-            {[
-              { icon: Users, value: `+${studentsCount.toLocaleString('pt-BR')}`, label: 'alunos usam o Planner', color: 'text-primary-400' },
-              { icon: TrendingUp, value: '94%', label: 'de retenção média', color: 'text-emerald-400' },
-              { icon: Award, value: '+5k', label: 'aprovações registradas', color: 'text-yellow-400' },
-            ].map(({ icon: Icon, value, label, color }, i) => (
-              <div key={i} className="card-glass rounded-2xl p-8">
-                <div className={`w-12 h-12 rounded-2xl bg-current/10 flex items-center justify-center mx-auto mb-4 ${color}`} style={{ backgroundColor: 'rgba(var(--current), 0.1)' }}>
-                  <Icon size={22} className={color} />
-                </div>
-                <p className={`text-5xl font-black mb-2 ${color}`}>{value}</p>
-                <p className="text-gray-400 text-sm">{label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section id="testimonials" className="py-20 md:py-28 defer-render-section">
+      {/* Como funciona */}
+      <section id="como-funciona" className="py-20 md:py-28 defer-render-section">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
-            <h2 className="section-title">Quem usou disse...</h2>
-            <p className="section-subtitle">O que alunos incríveis como você falaram.</p>
+            <h2 className="section-title">Como funciona</h2>
+            <p className="section-subtitle">Sem promessa milagrosa: você testa o produto de verdade por 7 dias e decide.</p>
           </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {testimonials.map((t, i) => (
-              <div key={i} className="card-glass rounded-2xl p-6 card-glow transition-all hover:-translate-y-1 duration-200">
-                <div className="flex items-center gap-1 mb-4">
-                  {Array.from({ length: t.stars }, (_, j) => (
-                    <Star key={j} size={14} className="text-yellow-400 fill-yellow-400" />
-                  ))}
-                </div>
-                <p className="text-gray-300 text-sm leading-relaxed mb-4">"{t.text}"</p>
-                <div>
-                  <p className="text-white text-sm font-semibold">{t.handle}</p>
-                  <p className="text-gray-500 text-xs">{t.role}</p>
-                </div>
+          <div className="grid sm:grid-cols-3 gap-5">
+            {[
+              { step: '1', title: 'Crie sua conta', text: 'Nome, e-mail, senha e seu curso. Sem CPF e sem cartão para começar.' },
+              { step: '2', title: 'Ative os 7 dias grátis', text: 'Acesso completo durante o teste, com os dias restantes visíveis no dashboard.' },
+              { step: '3', title: 'Decida sem pressão', text: 'Ao fim do teste, o acesso bloqueia automaticamente e nada é cobrado. Para continuar, R$ 19,90/mês.' },
+            ].map((item) => (
+              <div key={item.step} className="card-glass rounded-2xl p-6 card-glow">
+                <p className="text-4xl font-black text-primary-400 mb-4">{item.step}</p>
+                <h3 className="text-white text-lg font-bold mb-2">{item.title}</h3>
+                <p className="text-gray-400 text-sm leading-relaxed">{item.text}</p>
               </div>
             ))}
           </div>
@@ -947,9 +861,9 @@ export default function Landing() {
 
           {/* Trust badges */}
           <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-sm text-gray-600">
-            <div className="flex items-center gap-2"><Shield size={14} className="text-emerald-500" /> Pagamento 100% seguro</div>
-            <div className="flex items-center gap-2"><Clock size={14} className="text-emerald-500" /> Garantia de 7 dias</div>
-            <div className="flex items-center gap-2"><Zap size={14} className="text-emerald-500" /> Acesso imediato via e-mail</div>
+            <div className="flex items-center gap-2"><Shield size={14} className="text-emerald-500" /> Sem cartão no teste</div>
+            <div className="flex items-center gap-2"><Clock size={14} className="text-emerald-500" /> Bloqueio automático, sem cobrança</div>
+            <div className="flex items-center gap-2"><Zap size={14} className="text-emerald-500" /> Depois, R$ 19,90/mês</div>
           </div>
         </div>
       </section>
@@ -968,13 +882,13 @@ export default function Landing() {
             Deixe a tecnologia cuidar da organização para você focar no que importa: <strong className="text-white">passar.</strong>
           </p>
           <button onMouseEnter={() => preloadRoute('/register')} onFocus={() => preloadRoute('/register')} onClick={() => navigate('/register')} className="btn-primary text-base px-10 py-4 glow-pulse">
-            Quero ser aprovado
+            Testar 7 dias grátis
             <ArrowRight size={18} />
           </button>
           <div className="flex flex-wrap items-center justify-center gap-5 mt-6 text-sm text-gray-600">
-            <span>🔒 Compra Segura</span>
-            <span>✅ Garantia de 7 dias</span>
-            <span>💬 Suporte Premium</span>
+            <span>🔒 Sem cartão no teste</span>
+            <span>✅ Bloqueio automático, sem cobrança</span>
+            <span>💬 Suporte e sugestões no app</span>
           </div>
         </div>
       </section>
@@ -991,7 +905,7 @@ export default function Landing() {
                 <span className="text-white font-bold">Ordex</span>
               </div>
               <p className="text-gray-600 text-sm max-w-xs">
-                O aplicativo de organização de estudos mais simples, bonito e acessível do mercado.
+                Plano de estudos adaptado ao seu curso, com flashcards e IA com fontes.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-8">
@@ -1006,9 +920,9 @@ export default function Landing() {
               <div>
                 <h4 className="text-white text-sm font-semibold mb-3">Legal</h4>
                 <ul className="space-y-2 text-sm text-gray-500">
-                  <li><a href="#" className="hover:text-gray-300 transition-colors">Termos de Uso</a></li>
-                  <li><a href="#" className="hover:text-gray-300 transition-colors">Política de Privacidade</a></li>
-                  <li><a href="mailto:contato@ordex.app" className="hover:text-gray-300 transition-colors">Contato</a></li>
+                  <li><button onClick={() => navigate('/termos')} className="hover:text-gray-300 transition-colors">Termos de Uso</button></li>
+                  <li><button onClick={() => navigate('/privacidade')} className="hover:text-gray-300 transition-colors">Política de Privacidade</button></li>
+                  
                   <li><button onClick={() => navigate('/suporte')} className="hover:text-gray-300 transition-colors">Suporte e sugestões</button></li>
                 </ul>
               </div>
