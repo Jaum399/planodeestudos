@@ -76,12 +76,54 @@ function AnalyticsTracker() {
   return null;
 }
 
+
+// Título, canonical e indexação por rota pública (a SPA serve o mesmo index.html).
+const PUBLIC_SEO: Record<string, { title: string; canonical: string }> = {
+  '/': { title: 'Ordex Estudos — plano de estudos inteligente com IA', canonical: 'https://www.ordexestudos.com/' },
+  '/suporte': { title: 'Suporte e sugestões | Ordex Estudos', canonical: 'https://www.ordexestudos.com/suporte' },
+  '/termos': { title: 'Termos de Uso | Ordex Estudos', canonical: 'https://www.ordexestudos.com/termos' },
+  '/privacidade': { title: 'Política de Privacidade | Ordex Estudos', canonical: 'https://www.ordexestudos.com/privacidade' },
+};
+
+function SeoMeta() {
+  const location = useLocation();
+  useEffect(() => {
+    const seo = PUBLIC_SEO[location.pathname];
+    document.title = seo ? seo.title : 'Ordex Estudos';
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (seo) {
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.rel = 'canonical';
+        document.head.appendChild(canonical);
+      }
+      canonical.href = seo.canonical;
+    } else if (canonical) {
+      canonical.remove();
+    }
+    let robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    const noindex = !seo;
+    if (noindex) {
+      if (!robots) {
+        robots = document.createElement('meta');
+        robots.name = 'robots';
+        document.head.appendChild(robots);
+      }
+      robots.content = 'noindex, nofollow';
+    } else if (robots) {
+      robots.remove();
+    }
+  }, [location.pathname]);
+  return null;
+}
+
 export default function App() {
   return (
     <PreferencesProvider>
       <AuthProvider>
         <BrowserRouter>
           <AnalyticsTracker />
+          <SeoMeta />
           <ConsentBanner />
           <Suspense fallback={<PageLoader />}>
           <Routes>

@@ -9,7 +9,7 @@ const APP_INFO = {
 };
 
 function getSafeAndroidDownloadUrl(rawUrl) {
-  const fallback = 'https://github.com/Jaum399/ordex/releases';
+  const fallback = 'https://www.ordexestudos.com/downloads/ordex.apk';
   const candidate = String(rawUrl || '').trim();
   if (!candidate) return fallback;
   if (/^\/download\//i.test(candidate)) return fallback;

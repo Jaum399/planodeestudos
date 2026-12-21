@@ -78,9 +78,9 @@ function isValidBillingDocument(value) {
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
   try {
-    const { name, email, password, area, whatsapp, billingDocument } = req.body;
+    const { name, email, password, area, whatsapp, billingDocument } = req.body || {};
 
-    if (!name || !email || !password) {
+    if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string' || !name.trim() || !email.trim() || !password) {
       return res.status(400).json({ error: 'Nome, email e senha são obrigatórios' });
     }
     if (password.length < 6) {
@@ -150,8 +150,8 @@ router.post('/register', async (req, res) => {
 // POST /api/auth/login
 router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) {
+    const { email, password } = req.body || {};
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       return res.status(400).json({ error: 'Email e senha são obrigatórios' });
     }
 
@@ -299,8 +299,8 @@ router.put('/password', authenticate, async (req, res) => {
 // POST /api/auth/forgot-password
 router.post('/forgot-password', async (req, res) => {
   try {
-    const { email } = req.body;
-    if (!email) return res.status(400).json({ error: 'Email é obrigatório' });
+    const { email } = req.body || {};
+    if (typeof email !== 'string' || !email) return res.status(400).json({ error: 'Email é obrigatório' });
 
     const { users } = getDatabase();
     const user = await users.findOne({ email: email.toLowerCase().trim() });
@@ -334,8 +334,8 @@ router.post('/forgot-password', async (req, res) => {
 // POST /api/auth/reset-password
 router.post('/reset-password', async (req, res) => {
   try {
-    const { token, new_password } = req.body;
-    if (!token || !new_password) {
+    const { token, new_password } = req.body || {};
+    if (typeof token !== 'string' || typeof new_password !== 'string' || !token || !new_password) {
       return res.status(400).json({ error: 'Token e nova senha são obrigatórios' });
     }
     if (new_password.length < 6) {

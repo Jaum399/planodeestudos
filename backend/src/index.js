@@ -43,10 +43,14 @@ const contentSourcesRoutes = require('./routes/contentSources');
 
 const { initializeDatabase } = require('./database');
 
-// Garante que JWT_SECRET sempre existe para evitar crash
+// Sem JWT_SECRET não há autenticação segura: em produção falha fechado;
+// fora de produção usa segredo efêmero por processo (nunca um valor fixo no código).
 if (!process.env.JWT_SECRET) {
-  process.env.JWT_SECRET = 'ordex-dev-secret-mude-em-producao';
-  console.warn('[AVISO] JWT_SECRET não configurado — usando chave padrão. Configure no Vercel: Settings > Environment Variables');
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET não configurado em produção');
+  }
+  process.env.JWT_SECRET = require('crypto').randomBytes(32).toString('hex');
+  console.warn('[AVISO] JWT_SECRET não configurado — usando segredo efêmero de desenvolvimento');
 }
 
 const app = express();
