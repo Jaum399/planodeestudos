@@ -17,6 +17,9 @@ backend/.env
 frontend/.env
 *.env.local
 *.env.production
+CHAVES_ENCONTRADAS.md
+*CHAVES*.md
+*SECRETS*.md
 
 # NeDB database files (user data - não commitar)
 backend/*.db
