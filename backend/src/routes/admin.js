@@ -152,13 +152,13 @@ router.get('/status', authenticate, requireAdmin, (req, res) => {
       services: {
         gemini: {
           available: geminiAvailable,
-          apiKey: geminiAvailable ? '***' + process.env.GOOGLE_GEMINI_API_KEY.slice(-8) : 'NOT_CONFIGURED',
+          apiKey: geminiAvailable ? 'configurada' : null,
           model: 'gemini-1.5-flash',
         },
         payment: {
           available: asaasAvailable,
           provider: 'Asaas',
-          apiKey: asaasAvailable ? '***' + process.env.ASAAS_API_KEY.slice(-8) : 'NOT_CONFIGURED',
+          apiKey: asaasAvailable ? 'configurada' : null,
           demoMode: process.env.PAYMENT_DEMO_MODE === 'true',
         },
         database: {
@@ -224,7 +224,7 @@ router.put('/keys/:keyType', authenticate, requireAdmin, (req, res) => {
         type: keyType.toLowerCase(),
         name: keyName,
         envVar: envVar,
-        preview: '***' + trimmedValue.slice(-8),
+        preview: '***',
       },
       note: 'Mudanças entrarão em vigor imediatamente.',
     });

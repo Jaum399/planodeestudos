@@ -5,6 +5,14 @@ const { authenticate, requireAccess } = require('../middleware/auth');
 
 const router = express.Router();
 
+// Busca do usuário é texto literal, não regex (evita erro 500 e ReDoS).
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function literalSearch(value) {
+  return new RegExp(escapeRegExp(value), 'i');
+}
+
 // Public routes (no authentication needed)
 router.get('/', async (req, res) => {
   try {
@@ -13,14 +21,14 @@ router.get('/', async (req, res) => {
 
     const query = { visibility: 'published' };
 
-    if (subject) query.subject = new RegExp(subject, 'i');
+    if (subject) query.subject = literalSearch(subject);
     if (difficulty) query.difficulty = difficulty;
-    if (category) query.category = new RegExp(category, 'i');
+    if (category) query.category = literalSearch(category);
     if (search) {
       query.$or = [
-        { title: new RegExp(search, 'i') },
-        { description: new RegExp(search, 'i') },
-        { tags: new RegExp(search, 'i') },
+        { title: literalSearch(search) },
+        { description: literalSearch(search) },
+        { tags: literalSearch(search) },
       ];
     }
 
@@ -29,8 +37,10 @@ router.get('/', async (req, res) => {
       : sort === 'rating' ? { rating: -1, rating_count: -1 }
       : { views: -1 };
 
-    const skip = (Number(page) - 1) * Number(limit);
-    const items = await publicDeckLibrary.find(query).sort(sortBy).skip(skip).limit(Number(limit));
+    const safePage = Math.max(1, Math.floor(Number(page)) || 1);
+    const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit)) || 20));
+    const skip = (safePage - 1) * safeLimit;
+    const items = await publicDeckLibrary.find(query).sort(sortBy).skip(skip).limit(safeLimit);
     const total = await publicDeckLibrary.countDocuments(query);
 
     res.json({
@@ -38,7 +48,7 @@ router.get('/', async (req, res) => {
         const obj = doc.toObject ? doc.toObject() : doc;
         return { ...obj, id: obj._id };
       }),
-      pagination: { page: Number(page), limit: Number(limit), total },
+      pagination: { page: safePage, limit: safeLimit, total },
     });
   } catch (error) {
     console.error('Public decks list error:', error);
@@ -102,15 +112,17 @@ router.get('/category/:category', async (req, res) => {
       : sort === 'trending' ? { imports: -1 }
       : { rating: -1 };
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const safePage = Math.max(1, Math.floor(Number(page)) || 1);
+    const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit)) || 20));
+    const skip = (safePage - 1) * safeLimit;
     const items = await publicDeckLibrary
-      .find({ category: new RegExp(category, 'i'), visibility: 'published' })
+      .find({ category: literalSearch(category), visibility: 'published' })
       .sort(sortBy)
       .skip(skip)
-      .limit(Number(limit));
+      .limit(safeLimit);
 
     const total = await publicDeckLibrary.countDocuments({
-      category: new RegExp(category, 'i'),
+      category: literalSearch(category),
       visibility: 'published',
     });
 
@@ -119,7 +131,7 @@ router.get('/category/:category', async (req, res) => {
         const obj = doc.toObject ? doc.toObject() : doc;
         return { ...obj, id: obj._id };
       }),
-      pagination: { page: Number(page), limit: Number(limit), total },
+      pagination: { page: safePage, limit: safeLimit, total },
     });
   } catch (error) {
     console.error('Category decks error:', error);
