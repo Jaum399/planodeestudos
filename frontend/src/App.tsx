@@ -52,6 +52,7 @@ const CoursePlayerPage = lazy(() => import('./pages/app/CoursePlayer'));
 const CertificatesPage = lazy(() => import('./pages/app/Certificates'));
 const AdminPricingPage = lazy(() => import('./pages/app/AdminPricing'));
 const AdminStatsPage = lazy(() => import('./pages/app/AdminStats'));
+const AdminSuggestionsPage = lazy(() => import('./pages/app/AdminSuggestions'));
 const SupportPage = lazy(routeImporters.support);
 const TermsPage = lazy(() => import('./pages/Legal').then(m => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import('./pages/Legal').then(m => ({ default: m.PrivacyPage })));
@@ -498,6 +499,17 @@ export default function App() {
               <ProtectedRoute>
                 <AppLayout>
                   <AdminStatsPage />
+                </AppLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/app/admin/sugestoes"
+            element={
+              <ProtectedRoute>
+                <AppLayout>
+                  <AdminSuggestionsPage />
                 </AppLayout>
               </ProtectedRoute>
             }
