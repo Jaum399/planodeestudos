@@ -12,7 +12,14 @@ const app = require('../backend/src/index');
 // Garante que o MongoDB está conectado antes de cada request (serverless safe)
 module.exports = async (req, res) => {
   const url = String(req.url || '');
-  const isPublicRoute = url.startsWith('/api/public') || url.startsWith('/public') || url.startsWith('/api/health') || url.startsWith('/health');
+  // Só rotas sem banco pulam a inicialização. Atenção: '/api/public-decks'
+  // usa MongoDB e NÃO pode cair aqui (prefixo '/api/public' o capturava,
+  // causando timeout de buffering do Mongoose e erro 500).
+  const pathname = url.split('?')[0];
+  const isPublicRoute =
+    pathname === '/api/health' || pathname === '/health' ||
+    pathname === '/api/public' || pathname.startsWith('/api/public/') ||
+    pathname === '/public' || pathname.startsWith('/public/');
 
   if (isPublicRoute) {
     return app(req, res);
