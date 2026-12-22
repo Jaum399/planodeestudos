@@ -56,6 +56,7 @@ const AdminSuggestionsPage = lazy(() => import('./pages/app/AdminSuggestions'));
 const SupportPage = lazy(routeImporters.support);
 const TermsPage = lazy(() => import('./pages/Legal').then(m => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import('./pages/Legal').then(m => ({ default: m.PrivacyPage })));
+const GratisPage = lazy(routeImporters.gratis);
 
 // Fallback mínimo durante carregamento do chunk
 function PageLoader() {
@@ -78,18 +79,58 @@ function AnalyticsTracker() {
 
 
 // Título, canonical e indexação por rota pública (a SPA serve o mesmo index.html).
-const PUBLIC_SEO: Record<string, { title: string; canonical: string }> = {
+const DEFAULT_DESCRIPTION =
+  'Monte seu cronograma de estudos com IA, revisões no dia certo e flashcards. Teste 7 dias grátis, sem cartão; depois, R$ 19,90/mês.';
+const PUBLIC_SEO: Record<string, { title: string; canonical: string; description?: string }> = {
   '/': { title: 'Ordex Estudos — plano de estudos inteligente com IA', canonical: 'https://www.ordexestudos.com/' },
+  '/gratis': {
+    title: 'Plano de Estudos de 7 Dias grátis | Ordex Estudos',
+    canonical: 'https://www.ordexestudos.com/gratis',
+    description:
+      'Baixe grátis o Plano de Estudos de 7 Dias e monte sua semana em 15 minutos, mesmo com só 2h/dia: grade pronta, revisão em 24h/7d/30d e checklist diário.',
+  },
   '/suporte': { title: 'Suporte e sugestões | Ordex Estudos', canonical: 'https://www.ordexestudos.com/suporte' },
   '/termos': { title: 'Termos de Uso | Ordex Estudos', canonical: 'https://www.ordexestudos.com/termos' },
   '/privacidade': { title: 'Política de Privacidade | Ordex Estudos', canonical: 'https://www.ordexestudos.com/privacidade' },
 };
+
+function setMetaContent(selector: string, create: () => HTMLMetaElement, content: string) {
+  let meta = document.head.querySelector<HTMLMetaElement>(selector);
+  if (!meta) {
+    meta = create();
+    document.head.appendChild(meta);
+  }
+  meta.content = content;
+}
 
 function SeoMeta() {
   const location = useLocation();
   useEffect(() => {
     const seo = PUBLIC_SEO[location.pathname];
     document.title = seo ? seo.title : 'Ordex Estudos';
+    const description = seo?.description || DEFAULT_DESCRIPTION;
+    setMetaContent('meta[name="description"]', () => {
+      const meta = document.createElement('meta');
+      meta.name = 'description';
+      return meta;
+    }, description);
+    setMetaContent('meta[property="og:title"]', () => {
+      const meta = document.createElement('meta');
+      meta.setAttribute('property', 'og:title');
+      return meta;
+    }, document.title);
+    setMetaContent('meta[property="og:description"]', () => {
+      const meta = document.createElement('meta');
+      meta.setAttribute('property', 'og:description');
+      return meta;
+    }, description);
+    if (seo) {
+      setMetaContent('meta[property="og:url"]', () => {
+        const meta = document.createElement('meta');
+        meta.setAttribute('property', 'og:url');
+        return meta;
+      }, seo.canonical);
+    }
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (seo) {
       if (!canonical) {
@@ -132,6 +173,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/gratis" element={<GratisPage />} />
           <Route path="/suporte" element={<SupportPage />} />
           <Route path="/termos" element={<TermsPage />} />
           <Route path="/privacidade" element={<PrivacyPage />} />
