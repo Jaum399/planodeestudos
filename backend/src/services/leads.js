@@ -8,8 +8,10 @@
  * lead com status 'unsubscribed'.
  *
  * Envio usa o serviço existente (backend/src/utils/email.js -> sendEmail,
- * Resend preferencial). ATENÇÃO: sendEmail() NÃO respeita EMAIL_DRY_RUN
- * (só sendReminderEmail respeita), por isso o dry-run é checado aqui.
+ * Resend preferencial). O dry-run dos leads é independente: somente
+ * LEAD_EMAIL_DRY_RUN (ou o alias legado LEADS_EMAIL_DRY_RUN) controla esta
+ * sequência. EMAIL_DRY_RUN continua valendo apenas para lembretes de alunos
+ * e não bloqueia e-mails de leads opt-in da página /gratis.
  */
 const crypto = require('crypto');
 
@@ -57,10 +59,12 @@ function getBaseUrl() {
 }
 
 function isLeadEmailDryRun() {
-  return (
-    String(process.env.LEADS_EMAIL_DRY_RUN || '').trim() === 'true' ||
-    String(process.env.EMAIL_DRY_RUN || '').trim() === 'true'
-  );
+  const raw =
+    process.env.LEAD_EMAIL_DRY_RUN !== undefined
+      ? process.env.LEAD_EMAIL_DRY_RUN
+      : process.env.LEADS_EMAIL_DRY_RUN;
+  if (raw === undefined || String(raw).trim() === '') return false;
+  return ['true', '1', 'yes', 'on'].includes(String(raw).trim().toLowerCase());
 }
 
 function hashToken(token) {

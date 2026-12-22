@@ -10,6 +10,7 @@ const {
   generateUnsubscribeToken,
   tokenMatches,
   buildLeadEmail,
+  isLeadEmailDryRun,
   sendLeadEmail,
   processLeadSequence,
   leadMetrics,
@@ -142,9 +143,13 @@ test('sendLeadEmail respeita dry-run, descadastro e provedor indisponível', asy
   const { doc, token } = makeLead();
   let calls = 0;
   const sendEmail = async () => { calls += 1; return { provider: 'resend', id: 'x' }; };
-  process.env.LEADS_EMAIL_DRY_RUN = 'true';
+  process.env.LEAD_EMAIL_DRY_RUN = 'true';
   assert.deepEqual(await sendLeadEmail(1, doc, { sendEmail, token }), { sent: false, reason: 'dry_run' });
-  delete process.env.LEADS_EMAIL_DRY_RUN;
+  process.env.LEAD_EMAIL_DRY_RUN = 'false';
+  process.env.EMAIL_DRY_RUN = 'true';
+  assert.equal(isLeadEmailDryRun(), false, 'EMAIL_DRY_RUN dos lembretes não bloqueia leads');
+  delete process.env.LEAD_EMAIL_DRY_RUN;
+  delete process.env.EMAIL_DRY_RUN;
   assert.equal(calls, 0, 'dry-run não chama o provedor');
   assert.equal((await sendLeadEmail(1, { ...doc, status: 'unsubscribed' }, { sendEmail, token })).reason, 'unsubscribed');
   assert.equal((await sendLeadEmail(1, doc, { sendEmail: async () => ({ skipped: true }), token })).reason, 'not_configured');
