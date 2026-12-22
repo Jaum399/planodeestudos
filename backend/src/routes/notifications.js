@@ -68,7 +68,7 @@ router.post('/test-reminder-email', async (req, res) => {
 // Divulgação única para contato autorizado: exige EMAIL_TEST_TOKEN e só envia
 // para o endereço em EMAIL_TEST_RECIPIENT (allowlist de um destinatário).
 router.post('/promo-email', async (req, res) => {
-  const token = String(process.env.EMAIL_TEST_TOKEN || '').trim();
+  const token = String(process.env.PROMO_EMAIL_TOKEN || process.env.EMAIL_TEST_TOKEN || '').trim();
   const recipient = String(process.env.EMAIL_TEST_RECIPIENT || '').trim().toLowerCase();
   if (!token || !recipient) return res.status(404).json({ error: 'Não encontrado' });
   if (req.headers['x-test-token'] !== token) return res.status(401).json({ error: 'Não autorizado' });
