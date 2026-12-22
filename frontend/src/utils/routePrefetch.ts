@@ -33,6 +33,7 @@ const routeImporters = {
   leaderboards: () => import('../pages/app/Leaderboards'),
   achievements: () => import('../pages/app/Achievements'),
   support: () => import('../pages/app/Support'),
+  gratis: () => import('../pages/Gratis'),
 };
 
 const routePrefetchMap: Record<string, () => Promise<unknown>> = {
@@ -49,6 +50,7 @@ const routePrefetchMap: Record<string, () => Promise<unknown>> = {
   '/app/settings': routeImporters.settings,
   '/app/support': routeImporters.support,
   '/suporte': routeImporters.support,
+  '/gratis': routeImporters.gratis,
   '/app/upgrade': routeImporters.upgrade,
   '/app/payment-success': routeImporters.paymentSuccess,
   '/app/jarvis': routeImporters.jarvis,

@@ -33,6 +33,7 @@ const COLLECTION_FILES = {
   deckRatings: 'deckRatings.db',
   deckImportHistory: 'deckImportHistory.db',
   supportTickets: 'supportTickets.db',
+  leads: 'leads.db',
 };
 
 function clone(value) {

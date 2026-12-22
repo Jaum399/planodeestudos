@@ -72,6 +72,26 @@ export function trackPageView(path: string) {
   });
 }
 
+export interface LeadCaptureParams {
+  objetivo: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_term?: string;
+  utm_content?: string;
+}
+
+export function trackLeadCapture(params: LeadCaptureParams) {
+  // Sem dados pessoais (nada de nome/e-mail): só objetivo e origem da captura,
+  // para medir visita → lead → trial. Respeita o consentimento via sendEvent.
+  const { objetivo, ...utm } = params;
+  sendEvent('lead_capture', {
+    method: 'gratis_form',
+    objetivo,
+    ...Object.fromEntries(Object.entries(utm).filter(([, value]) => Boolean(value))),
+  });
+}
+
 export function trackSignUp() {
   // Sem dados pessoais: só o método de cadastro.
   sendEvent('sign_up', { method: 'email' });

@@ -667,6 +667,48 @@ const supportTicketSchema = new mongoose.Schema({
 supportTicketSchema.index({ status: 1, created_at: -1 });
 supportTicketSchema.index({ user_id: 1, created_at: -1 });
 
+// ── Leads opt-in da /gratis (isca Plano de 7 Dias) ──────────────────────────
+// Só entra quem marca o consentimento LGPD; guardamos texto/versão/data do
+// consentimento como prova. Token de descadastro só como hash SHA-256.
+
+const leadSequenceSchema = new mongoose.Schema({
+  email1_sent_at: { type: String, default: null },
+  email1_status: { type: String, enum: ['pending', 'sending', 'sent', 'error'], default: 'pending' },
+  email2_sent_at: { type: String, default: null },
+  email2_status: { type: String, enum: ['pending', 'sending', 'sent', 'error'], default: 'pending' },
+  email3_sent_at: { type: String, default: null },
+  email3_status: { type: String, enum: ['pending', 'sending', 'sent', 'error'], default: 'pending' },
+}, { _id: false });
+
+const leadSchema = new mongoose.Schema({
+  _id: { type: String, required: true },
+  name: { type: String, required: true, maxlength: 80 },
+  email: { type: String, required: true, unique: true, lowercase: true, maxlength: 254 },
+  objetivo: { type: String, enum: ['enem', 'concurso', 'oab', 'residencia', 'faculdade', 'outro'], required: true },
+  utm_source: { type: String, default: '', maxlength: 80 },
+  utm_medium: { type: String, default: '', maxlength: 80 },
+  utm_campaign: { type: String, default: '', maxlength: 80 },
+  utm_content: { type: String, default: '', maxlength: 80 },
+  utm_term: { type: String, default: '', maxlength: 80 },
+  source: { type: String, default: 'gratis', maxlength: 40 },
+  consent_given: { type: Boolean, required: true },
+  consent_text: { type: String, required: true, maxlength: 500 },
+  consent_version: { type: String, required: true, maxlength: 40 },
+  consent_at: { type: String, required: true },
+  status: { type: String, enum: ['active', 'unsubscribed'], default: 'active' },
+  unsubscribe_token_hash: { type: String, required: true },
+  unsubscribe_at: { type: String, default: null },
+  sequence: { type: leadSequenceSchema, default: () => ({}) },
+  last_email_error: { type: String, default: '', maxlength: 300 },
+  user_agent: { type: String, default: '', maxlength: 200 },
+  created_at: { type: String, required: true },
+  updated_at: { type: String, required: true },
+}, { _id: false });
+
+leadSchema.index({ status: 1, created_at: 1 });
+leadSchema.index({ unsubscribe_token_hash: 1 });
+leadSchema.index({ objetivo: 1, created_at: -1 });
+
 // ── Models ────────────────────────────────────────────────────────────────────
 
 function getModel(name, schema) {
@@ -730,6 +772,7 @@ function getDatabase() {
     lessonProgress: getModel('LessonProgress', lessonProgressSchema),
     certificates: getModel('Certificate', certificateSchema),
     supportTickets: getModel('SupportTicket', supportTicketSchema),
+    leads: getModel('Lead', leadSchema),
   };
 }
 

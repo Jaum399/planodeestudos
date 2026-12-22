@@ -40,6 +40,7 @@ const certificatesRoutes = require('./routes/certificates');
 const adminRoutes = require('./routes/admin');
 const supportRoutes = require('./routes/support');
 const contentSourcesRoutes = require('./routes/contentSources');
+const leadsRoutes = require('./routes/leads');
 
 const { initializeDatabase } = require('./database');
 
@@ -113,6 +114,9 @@ app.use('/api/support', supportRoutes);
 
 // Fontes reais de conteúdo por módulo de curso (grounding da IA)
 app.use('/api/content-sources', contentSourcesRoutes);
+
+// Leads opt-in da /gratis (isca Plano de 7 Dias + sequência de e-mails)
+app.use('/api/leads', leadsRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
