@@ -6,7 +6,7 @@ const {
 } = require('../services/reminderNotifications');
 const { getWhatsAppConfigStatus } = require('../utils/whatsapp');
 const { getSmsConfigStatus } = require('../utils/sms');
-const { getEmailConfigStatus, sendReminderEmail } = require('../utils/email');
+const { getEmailConfigStatus, sendReminderEmail, sendEmail } = require('../utils/email');
 
 const router = express.Router();
 
@@ -59,6 +59,32 @@ router.post('/test-reminder-email', async (req, res) => {
       { force: true, test: true },
     );
     return res.json({ ok: Boolean(result.sent), ...result });
+  } catch (err) {
+    return res.status(502).json({ ok: false, error: String(err?.message || err) });
+  }
+});
+
+
+// Divulgação única para contato autorizado: exige EMAIL_TEST_TOKEN e só envia
+// para o endereço em EMAIL_TEST_RECIPIENT (allowlist de um destinatário).
+router.post('/promo-email', async (req, res) => {
+  const token = String(process.env.EMAIL_TEST_TOKEN || '').trim();
+  const recipient = String(process.env.EMAIL_TEST_RECIPIENT || '').trim().toLowerCase();
+  if (!token || !recipient) return res.status(404).json({ error: 'Não encontrado' });
+  if (req.headers['x-test-token'] !== token) return res.status(401).json({ error: 'Não autorizado' });
+  const to = String(req.body?.to || '').trim().toLowerCase();
+  if (to !== recipient) return res.status(403).json({ error: 'Destinatário não autorizado' });
+  const link = 'https://www.ordexestudos.com/?utm_source=email&utm_medium=contato&utm_campaign=primeiros-usuarios';
+  const html = `<p>Olá!</p>
+<p>Aqui é o João Marcelo, do <strong>Ordex Estudos</strong>. Criei uma plataforma que monta seu plano de estudos por curso, com revisão e flashcards com IA.</p>
+<p>Você pode testar <strong>7 dias grátis, sem cartão</strong>. Depois, se quiser continuar, é R$ 19,90/mês — sem cobrança automática ao fim do teste.</p>
+<p><a href="${link}">Testar 7 dias grátis</a></p>
+<p>Se não fizer sentido para você, é só responder <strong>SAIR</strong> que não te mando mais nada.</p>
+<p>Abraço,<br>João Marcelo — Ordex Estudos</p>`;
+  try {
+    const result = await sendEmail(to, 'Seu plano de estudos pronto em minutos — 7 dias grátis', html);
+    if (!result || result.skipped) return res.status(502).json({ ok: false, error: 'Provedor de e-mail indisponível' });
+    return res.json({ ok: true, provider: result.provider || null, id: result.id || null });
   } catch (err) {
     return res.status(502).json({ ok: false, error: String(err?.message || err) });
   }
